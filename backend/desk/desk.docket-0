@@ -1,0 +1,10 @@
+:~
+  title+'Nichess'
+  info+'Play Nichess against other ships. A game like chess where pieces have special abilities and health points.'
+  color+0x1a.1a2e
+  version+[1 0 0]
+  website+'https://www.nichess.org'
+  license+'GPL-3.0'
+  base+'nichess'
+  glob-ames+[~riclur-macned 0v0]
+==

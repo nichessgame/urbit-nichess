@@ -1,0 +1,20 @@
+# Urbit binary and development ships
+/urbit
+/mycomet
+
+# Frontend dependencies and build output
+node_modules
+dist
+
+# Local settings, e.g. frontend/.env.local with VITE_SHIP_URL
+*.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor directories and files
+.vscode/*
+.idea
+.DS_Store
+*.sw?

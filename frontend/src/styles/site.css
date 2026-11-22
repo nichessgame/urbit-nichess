@@ -1,0 +1,512 @@
+.page-shell {
+  width: min(100% - 32px, 940px);
+  margin: 0 auto;
+  padding: clamp(22px, 4vw, 42px) 0 clamp(32px, 5vw, 56px);
+}
+
+.page-shell-wide {
+  width: min(100% - 32px, 1120px);
+}
+
+/*
+ * Board pages: the board, its control row and the panels below share one column.
+ * Portrait: the board fills the column, which is capped at 80vh (but never below 864px).
+ * Landscape: the board is 80vh wide so it fits on screen, and the column matches it.
+ * The column never drops below 480px, so the controls still fit on very short screens.
+ */
+:root {
+  --board-column-width: clamp(864px, 80vh, 1920px);
+}
+
+@media (orientation: landscape) {
+  :root {
+    --board-column-width: max(480px, min(80vh, 2160px));
+  }
+
+  .board-column .main-wrap {
+    max-width: 100%;
+    width: min(80vh, 2160px);
+  }
+}
+
+.page-header {
+  margin-bottom: clamp(16px, 3vw, 26px);
+}
+
+.page-title {
+  color: var(--site-text-strong);
+  font-size: clamp(1.55rem, 3vw, 2.2rem);
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.12;
+  margin: 0;
+}
+
+.page-subtitle {
+  color: var(--site-text);
+  font-size: clamp(0.95rem, 1.35vw, 1.05rem);
+  line-height: 1.5;
+  margin: 8px 0 0;
+  max-width: 680px;
+}
+
+.panel-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 20px);
+}
+
+:root {
+  --site-panel-bg: rgba(255, 255, 255, 0.028);
+  --site-panel-border: rgba(255, 255, 255, 0.08);
+  --site-panel-border-strong: rgba(255, 255, 255, 0.13);
+  --board-panel-bg: var(--site-panel-bg);
+  --board-panel-border: var(--site-panel-border);
+  --board-panel-border-strong: var(--site-panel-border-strong);
+  --board-subpanel-bg: rgba(255, 255, 255, 0.04);
+  --board-row-bg: rgba(255, 255, 255, 0.055);
+  --board-row-hover-bg: rgba(255, 255, 255, 0.085);
+  --board-row-hover-border: rgba(255, 255, 255, 0.18);
+
+  /* Text, from most to least prominent */
+  --site-text-strong: #f1f3f6;
+  --site-text: #d0d4dc;
+  --site-text-muted: #aeb4bf;
+  --site-text-subtle: #8b919c;
+
+  /* Monospace text (commands, addresses); Roboto Mono is loaded in vite.config.mjs */
+  --site-font-mono: "Roboto Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  /*
+   * Accents mirror the board's point labels: blue for links and controls,
+   * gold (the health points color) for game data, selections and Donate.
+   * Keep the Vuetify theme colors in plugins/vuetify.js in sync.
+   */
+  --site-link: #8bb5ff;
+  --site-link-bg: rgba(139, 181, 255, 0.15);
+  --site-link-border: rgba(139, 181, 255, 0.3);
+  --site-gold: #f2c94c;
+  --site-gold-hover: #f7da7e;
+  --site-gold-bg: rgba(242, 201, 76, 0.12);
+
+  /* Switch (SiteSwitch) track when on */
+  --site-switch: #3b82f6;
+
+  /* Status messages */
+  --site-success: #66bb6a;
+  --site-success-bg: rgba(102, 187, 106, 0.15);
+  --site-success-border: rgba(102, 187, 106, 0.3);
+  --site-error: #ef5350;
+  --site-error-bg: rgba(239, 83, 80, 0.15);
+  --site-error-border: rgba(239, 83, 80, 0.3);
+  --site-warning: #ffb74d;
+  --site-warning-bg: rgba(255, 183, 77, 0.15);
+  --site-warning-border: rgba(255, 183, 77, 0.3);
+}
+
+.site-panel {
+  background: var(--site-panel-bg);
+  border: 1px solid var(--site-panel-border);
+  border-radius: 6px;
+  padding: clamp(14px, 2vw, 18px);
+}
+
+.tabs-no-scroll {
+  background: var(--board-panel-bg);
+  border: 1px solid var(--board-panel-border);
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+}
+
+.tabs-no-scroll .v-tab {
+  color: var(--site-text);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.tabs-no-scroll .v-tab:hover {
+  background: var(--board-row-bg);
+  color: #ffffff;
+}
+
+.tabs-no-scroll .v-tab.v-tab--selected {
+  color: #ffffff;
+}
+
+.site-panel h2,
+.site-panel h3,
+.site-panel h4 {
+  color: var(--site-text-strong);
+  letter-spacing: 0;
+  line-height: 1.25;
+  margin: 0 0 10px;
+}
+
+.site-panel h2 {
+  font-size: clamp(1rem, 1.45vw, 1.16rem);
+  font-weight: 700;
+}
+
+.site-panel h2:not(:first-child) {
+  margin-top: 22px;
+}
+
+.site-panel h3 {
+  font-size: 0.98rem;
+  font-weight: 700;
+  margin-top: 16px;
+}
+
+.site-panel h4 {
+  font-size: 0.98rem;
+  font-weight: 700;
+  margin-top: 16px;
+}
+
+.site-panel p,
+.site-panel li {
+  color: var(--site-text);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.site-panel p {
+  margin: 0;
+}
+
+.site-panel p + p {
+  margin-top: 10px;
+}
+
+.site-link {
+  color: var(--site-link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.site-link:hover {
+  cursor: pointer;
+}
+
+.board-action-button.v-btn {
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 6px;
+  color: var(--site-text-strong);
+  height: 34px;
+  min-width: 48px;
+  padding: 0;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  width: 48px;
+}
+
+.board-action-button.v-btn:hover {
+  background: rgba(255, 255, 255, 0.085);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.board-action-button.v-btn .v-icon {
+  font-size: 18px;
+}
+
+.site-button-secondary.v-btn {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 6px;
+  color: var(--site-text-strong);
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.site-button-secondary.v-btn:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+/* Dialogs (new game, board settings) */
+.site-dialog {
+  background: #1a1c21 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5) !important;
+  color: var(--site-text-strong) !important;
+}
+
+.site-dialog-header {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  padding: 16px 12px 0 22px;
+}
+
+.site-dialog-title.v-card-title {
+  color: var(--site-text-strong);
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.2;
+  padding: 0;
+}
+
+.site-dialog-close.v-btn {
+  color: var(--site-text-subtle);
+}
+
+.site-dialog-close.v-btn:hover {
+  color: #ffffff;
+}
+
+.site-dialog-body.v-card-text {
+  display: grid;
+  gap: 20px;
+  padding: 16px 22px 22px;
+}
+
+.site-dialog-section {
+  display: grid;
+  gap: 8px;
+}
+
+.site-dialog-label {
+  color: var(--site-text-subtle);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.site-dialog-actions.v-card-actions {
+  padding: 0 22px 22px;
+}
+
+.site-option {
+  align-items: center;
+  appearance: none;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1.5px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  color: var(--site-text-muted);
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  font-size: 0.94rem;
+  font-weight: 700;
+  justify-content: center;
+  letter-spacing: 0;
+  min-height: 40px;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.site-option:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+.site-option:focus-visible {
+  outline: 2px solid rgba(226, 232, 240, 0.6);
+  outline-offset: 2px;
+}
+
+.site-option-selected,
+.site-option-selected:hover {
+  background: rgba(226, 232, 240, 0.1);
+  border-color: rgba(226, 232, 240, 0.85);
+  color: #ffffff;
+}
+
+@media (max-width: 420px) {
+  .site-dialog-header {
+    padding-left: 18px;
+  }
+
+  .site-dialog-body.v-card-text {
+    padding: 14px 18px 18px;
+  }
+
+  .site-dialog-actions.v-card-actions {
+    padding: 0 18px 18px;
+  }
+}
+
+.site-button-primary.v-btn {
+  background: #e2e8f0;
+  border-radius: 6px;
+  color: #101318;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.site-button-primary.v-btn:hover {
+  background: #ffffff;
+}
+
+/* Quiet informational note, e.g. the AI model download notice */
+.site-note {
+  align-items: flex-start;
+  color: var(--site-text-subtle);
+  display: flex;
+  font-size: 0.82rem;
+  gap: 8px;
+  line-height: 1.45;
+}
+
+.site-note strong {
+  color: var(--site-text);
+  font-weight: 500;
+}
+
+.site-note-icon.v-icon {
+  flex-shrink: 0;
+  font-size: 16px;
+  margin-top: 1px;
+}
+
+.content-stack {
+  display: grid;
+  gap: 12px;
+}
+
+.compact-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+}
+
+.compact-list li {
+  list-style: none;
+}
+
+.code-block {
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 6px;
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 12px 14px;
+}
+
+/* One command per line; a long command wraps with a hanging indent */
+.code-block code {
+  color: var(--site-text-strong);
+  display: block;
+  font-family: var(--site-font-mono);
+  font-size: 0.86rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  padding-left: 2ch;
+  text-indent: -2ch;
+  white-space: pre-wrap;
+}
+
+.code-block + p {
+  margin-top: 12px;
+}
+
+.address-text {
+  color: var(--site-text);
+  font-family: var(--site-font-mono);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.rules-layout {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(160px, 220px) minmax(0, 1fr);
+}
+
+.rules-nav {
+  align-self: start;
+  position: sticky;
+  top: 72px;
+}
+
+.rules-nav a {
+  border-radius: 6px;
+  color: var(--site-text);
+  display: block;
+  font-size: 0.9rem;
+  padding: 7px 9px;
+  text-decoration: none;
+}
+
+.rules-nav a:hover {
+  background: rgba(255, 255, 255, 0.055);
+  color: #ffffff;
+}
+
+.rule-card {
+  scroll-margin-top: 80px;
+}
+
+.rule-content {
+  align-items: center;
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr) minmax(110px, 150px);
+}
+
+.rule-piece {
+  display: block;
+  margin: 0 auto;
+  max-height: 150px;
+  max-width: 150px;
+  object-fit: contain;
+  width: 100%;
+}
+
+@media (max-width: 760px) {
+  .page-shell,
+  .page-shell-wide {
+    width: min(100% - 24px, 940px);
+    padding-top: 18px;
+  }
+
+  .panel-grid,
+  .rules-layout,
+  .rule-content {
+    grid-template-columns: 1fr;
+  }
+
+  .rules-nav {
+    position: static;
+  }
+
+  .rules-nav .site-panel {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px;
+  }
+
+  .rules-nav a {
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 6px 9px;
+  }
+
+  .rule-piece {
+    justify-self: start;
+    max-height: 112px;
+    max-width: 112px;
+  }
+
+  .board-action-button.v-btn {
+    height: 28px;
+    min-width: 36px;
+    width: 36px;
+  }
+
+  .board-action-button.v-btn .v-icon {
+    font-size: 14px;
+  }
+}
