@@ -1,6 +1,6 @@
 :~
   title+'Nichess'
-  info+'Play Nichess against other ships. A game like chess where pieces have special abilities and health points.'
+  info+'Chess with health points. www.nichess.org'
   color+0x1a.1a2e
   version+[1 0 0]
   website+'https://www.nichess.org'
