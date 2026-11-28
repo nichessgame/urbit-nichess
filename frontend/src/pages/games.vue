@@ -338,7 +338,9 @@ const copyMessage = ref({ text: '', type: 'info', show: false })
 const activeTab = ref(props.gameId ? 'moves' : 'challenges')
 
 let boardAPI = null
-// Our move is on the board but the ship hasn't confirmed it yet
+// Our move is on the board but the ship's copy of the game doesn't have it
+// yet. The poke's ack and the update with the move can arrive in either
+// order, so this is only cleared once the update arrives (or the poke fails).
 let pendingMove = false
 
 const statusText = computed(() => {
@@ -418,6 +420,8 @@ function syncBoard(withSound) {
     replayAll(target)
     return
   }
+  // The ship has all our moves
+  pendingMove = false
   if (known.length === target.length) {
     updateMovable()
     return
@@ -499,7 +503,7 @@ async function handleMove(move) {
   } catch (error) {
     console.error('Move failed:', error)
     actionError.value = 'Your move wasn\'t accepted by your ship.'
-  } finally {
+    // Take the move back off the board
     pendingMove = false
     syncBoard(false)
   }
