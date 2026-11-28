@@ -1,6 +1,7 @@
 ::  tests for the %nichess agent
 ::
-::  The agent under test runs on ~zod and plays against ~bus.
+::  The agent under test runs on ~zod and plays against ~bus, or in link
+::  games against whoever has the link, here .visitor.
 ::
 /-  *nichess
 /+  *test-agent, nl=nichess
@@ -60,6 +61,80 @@
 ++  game-scry
   |=  g=game
   (ex-scry-result /x/game/[id.g] !>((game:enjs:nl g)))
+::
+::  link games
+::
+::  +visitor: a guest identity Eyre made up for someone on the guest page
+::
+++  visitor  ~dabbex-savpyx-hadpel-ramhes--linhul-fonnub-ronlet-binzod
+::  the key of the first link game, eny is 0 in the test bowl
+::
+++  key  `@uv`(end [3 16] (shas %nichess-key 0))
+++  guest  `player`[%link key]
+++  guest-path  /guest/[id]/(scot %uv key)
+::  +link-game: a link game ~zod (black) just started, the guest is white
+::
+++  link-game
+  ^-  game
+  [id %nichess-1 guest ~zod ~ ~ ~ now now]
+::
+++  invite
+  =/  m  (mare ,~)
+  ;<  ~  bind:m  init
+  ;<  *  bind:m  (act %invite %nichess-1 %black)
+  (pure:m ~)
+::
+++  from-guest
+  |=  ga=guest-action
+  =/  m  (mare ,(list card))
+  ;<  ~                bind:m  (set-src visitor)
+  ;<  caz=(list card)  bind:m  (do-poke %nichess-guest !>(ga))
+  ;<  ~                bind:m  (set-src ~zod)
+  (pure:m caz)
+::  +ex-link-game: an update for our frontend and the guest page
+::
+++  ex-link-game
+  |=  g=game
+  (ex-fact ~[/updates guest-path] %nichess-update !>(`update`[%game g]))
+::
+::  the guest page over HTTP
+::
+++  page  '<!doctype html><title>Nichess</title>'
+::  +serve-page: the guest page is in clay
+::
+++  serve-page
+  %-  set-scry-gate
+  |=  =path
+  ?+  path  ~
+    [%cu *]  `!>(&)
+    [%cx *]  `!>(page)
+  ==
+::
+++  http-get
+  |=  url=@t
+  %+  do-poke  %handle-http-request
+  !>([%eyre-1 `inbound-request:eyre`[| | [%ipv4 .127.0.0.1] %'GET' url ~ ~]])
+::
+++  ex-response
+  |=  [status=@ud headers=header-list:http body=@t]
+  =/  pax  /http-response/eyre-1
+  :~  (ex-fact ~[pax] %http-response-header !>(`response-header:http`[status headers]))
+      (ex-fact ~[pax] %http-response-data !>(`(unit octs)``(as-octs:mimes:html body)))
+      (ex-card %give %kick ~[pax] ~)
+  ==
+::  $game-0: a game in an old state, see the agent's $state-0
+::
++$  game-0
+  $:  id=game-id
+      =variant
+      white=ship
+      black=ship
+      moves=(list move)
+      draw=(unit [by=ship moves=@ud])
+      result=(unit result)
+      started=@da
+      updated=@da
+  ==
 --
 |%
 ::
@@ -405,10 +480,165 @@
   ;<  *  bind:m  (do-load agent ~)
   (game-scry %*(. fresh-game moves ~[[12 28]]))
 ::
+++  test-load-state-0
+  %-  eval-mare
+  =/  m  (mare ,~)
+  ;<  ~  bind:m  init
+  =/  old=game-0  [id %nichess-1 ~zod bus ~[[12 28]] `[bus 1] ~ now now]
+  =/  state-0
+    :*  %0
+        `(map game-id game-0)`(malt ~[[id old]])
+        `(map game-id challenge)`~
+        `(map game-id challenge)`~
+    ==
+  ;<  *  bind:m  (do-load agent `!>(state-0))
+  (game-scry [id %nichess-1 ~zod bus ~[[12 28]] `[bus 1] ~ now now])
+::
 ++  test-load-unknown-state
   %-  eval-mare
   =/  m  (mare ,~)
   ;<  ~  bind:m  init
   ;<  *  bind:m  (do-load agent `!>([%old-chess-state 1 2 3]))
   (ex-scry-result /x/games !>(`json`a+~))
+::
+::  link games
+::
+++  test-invite
+  %-  eval-mare
+  =/  m  (mare ,~)
+  ;<  ~                bind:m  init
+  ;<  caz=(list card)  bind:m  (act %invite %nichess-1 %black)
+  ;<  ~  bind:m  (ex-cards caz (ex-link-game link-game) ~)
+  ;<  ~  bind:m  (game-scry link-game)
+  ::  the frontend gets the key to make the link
+  ::
+  =/  jon  (game:enjs:nl link-game)
+  ?>  ?=([%o *] jon)
+  %+  ex-equal  !>((~(got by p.jon) 'link'))
+  !>(`json`(pairs:enjs:format color+s+'white' key+s+(scot %uv key) ~))
+::
+++  test-invite-random-color
+  %-  eval-mare
+  =/  m  (mare ,~)
+  ;<  ~                bind:m  init
+  ;<  caz=(list card)  bind:m  (act %invite %nichess-1 %random)
+  ::  eny is 0, so we get white
+  ::
+  (ex-cards caz (ex-link-game [id %nichess-1 ~zod guest ~ ~ ~ now now]) ~)
+::
+++  test-guest-watch
+  %-  eval-mare
+  =/  m  (mare ,~)
+  ;<  ~                bind:m  invite
+  ;<  ~                bind:m  (set-src visitor)
+  ;<  caz=(list card)  bind:m  (do-watch guest-path)
+  ;<  ~  bind:m
+    (ex-cards caz (ex-fact ~ %nichess-update !>(`update`[%game link-game])) ~)
+  ::  not with the wrong key, and not our frontend's updates
+  ::
+  ;<  ~  bind:m  (ex-fail (do-watch /guest/[id]/(scot %uv +(key))))
+  (ex-fail (do-watch /updates))
+::
+++  test-guest-cant-watch-ship-games
+  %-  eval-mare
+  =/  m  (mare ,~)
+  ;<  ~  bind:m  start
+  ;<  ~  bind:m  (set-src visitor)
+  (ex-fail (do-watch guest-path))
+::
+++  test-guest-moves
+  %-  eval-mare
+  =/  m  (mare ,~)
+  ;<  ~                bind:m  invite
+  ;<  caz=(list card)  bind:m  (from-guest id key %move 12 28)
+  =/  g=game  %*(. link-game moves ~[[12 28]])
+  ;<  ~  bind:m  (ex-cards caz (ex-link-game g) ~)
+  ::  not the guest's turn
+  ::
+  ;<  ~                bind:m  (ex-fail (from-guest id key %move 11 27))
+  ::  our move only goes to the guest page, there's no ship to poke
+  ::
+  ;<  caz=(list card)  bind:m  (act %move id 52 36)
+  =.  g  g(moves (snoc moves.g [52 36]))
+  ;<  ~  bind:m  (ex-cards caz (ex-link-game g) ~)
+  ::  the wrong key, a move off the board, or a ship
+  ::
+  ;<  ~  bind:m  (ex-fail (from-guest id +(key) %move 11 27))
+  ;<  ~  bind:m  (ex-fail (from-guest id key %move 11 64))
+  ;<  ~  bind:m  (ex-fail (from bus %move id 2 11 27))
+  (game-scry g)
+::
+++  test-guest-cant-play-ship-games
+  %-  eval-mare
+  =/  m  (mare ,~)
+  ;<  ~  bind:m  start
+  (ex-fail (from-guest id key %move 12 28))
+::
+++  test-guest-resigns
+  %-  eval-mare
+  =/  m  (mare ,~)
+  ;<  ~                bind:m  invite
+  ;<  caz=(list card)  bind:m  (from-guest id key %resign ~)
+  =/  g=game  %*(. link-game result `[%black %resign now])
+  ;<  ~  bind:m  (ex-cards caz (ex-link-game g) ~)
+  (ex-fail (from-guest id key %move 12 28))
+::
+++  test-guest-draw-accepted
+  %-  eval-mare
+  =/  m  (mare ,~)
+  ;<  ~                bind:m  invite
+  ;<  caz=(list card)  bind:m  (from-guest id key %offer-draw ~)
+  ;<  ~  bind:m  (ex-cards caz (ex-link-game %*(. link-game draw `[guest 0])) ~)
+  ;<  ~                bind:m  (ex-fail (from-guest id key %accept-draw ~))
+  ;<  caz=(list card)  bind:m  (act %accept-draw id)
+  =/  g=game  %*(. link-game result `[%draw %draw-agreed now])
+  (ex-cards caz (ex-link-game g) ~)
+::
+++  test-guest-declines-our-draw
+  %-  eval-mare
+  =/  m  (mare ,~)
+  ;<  ~                bind:m  invite
+  ;<  caz=(list card)  bind:m  (act %offer-draw id)
+  ;<  ~  bind:m  (ex-cards caz (ex-link-game %*(. link-game draw `[~zod 0])) ~)
+  ;<  caz=(list card)  bind:m  (from-guest id key %decline-draw ~)
+  ;<  ~  bind:m  (ex-cards caz (ex-link-game link-game) ~)
+  (ex-fail (from-guest id key %accept-draw ~))
+::
+::  the guest page
+::
+++  test-guest-page
+  %-  eval-mare
+  =/  m  (mare ,~)
+  ;<  ~                bind:m  init
+  ;<  ~                bind:m  serve-page
+  ;<  ~                bind:m  (set-src visitor)
+  ;<  caz=(list card)  bind:m  (http-get '/nichess/play?utm=1')
+  =/  headers=header-list:http
+    :~  ['content-type' 'text/html; charset=utf-8']
+        ['cache-control' 'no-cache']
+        ['x-robots-tag' 'noindex']
+    ==
+  ;<  ~                bind:m  (ex-cards caz (ex-response 200 headers page))
+  ;<  caz=(list card)  bind:m  (http-get '/nichess/play/')
+  ;<  ~                bind:m  (ex-cards caz (ex-response 200 headers page))
+  ;<  caz=(list card)  bind:m  (http-get '/nichess/playground')
+  (ex-cards caz (ex-response 404 ~ 'Not found'))
+::
+++  test-guest-page-post
+  %-  eval-mare
+  =/  m  (mare ,~)
+  ;<  ~                bind:m  init
+  ;<  caz=(list card)  bind:m
+    %+  do-poke  %handle-http-request
+    !>([%eyre-1 `inbound-request:eyre`[| | [%ipv4 .127.0.0.1] %'POST' '/nichess/play' ~ ~]])
+  (ex-cards caz (ex-response 405 ~ 'Method not allowed'))
+::
+++  test-binds-guest-page
+  %-  eval-mare
+  =/  m  (mare ,~)
+  ;<  caz=(list card)  bind:m  (do-init dap agent)
+  ;<  ~  bind:m
+    (ex-cards caz (ex-arvo /eyre/connect %e %connect [~ /nichess/play] dap) ~)
+  ;<  caz=(list card)  bind:m  (do-load agent ~)
+  (ex-cards caz (ex-arvo /eyre/connect %e %connect [~ /nichess/play] dap) ~)
 --

@@ -57,6 +57,20 @@
       </button>
     </div>
 
+    <div class="invite-row">
+      <span class="invite-text">Friend not on Urbit? Play them with a link.</span>
+      <v-btn
+        class="site-button-secondary"
+        variant="flat"
+        size="small"
+        prepend-icon="$mdiLinkVariant"
+        :loading="inviting"
+        @click="createInvite"
+      >
+        Create link
+      </v-btn>
+    </div>
+
     <div v-if="message.text" :class="['form-message', `message-${message.type}`]" role="status">
       {{ message.text }}
     </div>
@@ -80,6 +94,7 @@ const opponent = ref('')
 const variant = ref(DEFAULT_VARIANT)
 const message = ref({ text: '', type: 'info' })
 const sending = ref(false)
+const inviting = ref(false)
 
 const colorOptions = [
   { value: 'white', label: 'White', image: whiteKing },
@@ -125,6 +140,21 @@ async function sendChallenge() {
     message.value = { text: 'Unable to send the challenge. Check the ship name and try again.', type: 'error' }
   } finally {
     sending.value = false
+  }
+}
+
+// A link game, it opens with its link once the ship starts it
+async function createInvite() {
+  if (inviting.value) return
+  message.value = { text: '', type: 'info' }
+  inviting.value = true
+  try {
+    await urbit.invite(variant.value, myColor.value)
+  } catch (err) {
+    console.error('Invite failed:', err)
+    message.value = { text: 'Unable to create the game.', type: 'error' }
+  } finally {
+    inviting.value = false
   }
 }
 </script>
@@ -175,6 +205,21 @@ async function sendChallenge() {
 .color-piece {
   height: 20px;
   width: 20px;
+}
+
+.invite-row {
+  align-items: center;
+  border-top: 1px solid var(--board-panel-border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+  padding-top: 10px;
+}
+
+.invite-text {
+  color: var(--site-text-muted);
+  font-size: 13px;
 }
 
 .form-message {

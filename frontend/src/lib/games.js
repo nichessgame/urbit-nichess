@@ -21,8 +21,22 @@ export function colorOf(game, ship) {
   return null
 }
 
+// The opponent's ship, or null in a link game where the opponent is
+// whoever has the link
 export function opponentOf(game, ship) {
   return game.white === ship ? game.black : game.white
+}
+
+// The name to show for a player: a ship, or null for the guest of a link game
+export function playerName(player) {
+  return player ? cite(player) : 'Guest'
+}
+
+// The link that lets a guest play a link game. The agent serves the guest
+// page at /nichess/play, and the game id and key are in the fragment so
+// they aren't sent to the ship (or any proxy in front of it) in requests.
+export function guestLink(game) {
+  return `${window.location.origin}/nichess/play#${game.id}/${game.link.key}`
 }
 
 export function isMyTurn(game, ship) {

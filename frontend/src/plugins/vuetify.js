@@ -10,7 +10,7 @@ import 'vuetify/styles'
 // Composables
 import { createVuetify } from 'vuetify'
 import { aliases, mdi } from 'vuetify/iconsets/mdi-svg'
-import { mdiSwordCross, mdiLightningBolt, mdiInformation, mdiClose, mdiCog, mdiChevronLeft, mdiChevronRight, mdiChevronDoubleLeft, mdiChevronDoubleRight, mdiPause, mdiPlay, mdiUpload, mdiAlertCircle, mdiCheckCircle, mdiContentCopy, mdiVolumeHigh, mdiVolumeOff, mdiRotate3dVariant, mdiLaptop, mdiFlag, mdiHandshake, mdiSend, mdiShuffleVariant, mdiGithub, mdiYoutube } from '@mdi/js'
+import { mdiSwordCross, mdiLightningBolt, mdiInformation, mdiClose, mdiCog, mdiChevronLeft, mdiChevronRight, mdiChevronDoubleLeft, mdiChevronDoubleRight, mdiPause, mdiPlay, mdiUpload, mdiAlertCircle, mdiCheckCircle, mdiContentCopy, mdiVolumeHigh, mdiVolumeOff, mdiRotate3dVariant, mdiLaptop, mdiFlag, mdiHandshake, mdiSend, mdiShuffleVariant, mdiLinkVariant, mdiGithub, mdiYoutube } from '@mdi/js'
 
 // https://vuetifyjs.com/en/introduction/why-vuetify/#feature-guides
 export default createVuetify({
@@ -58,6 +58,7 @@ export default createVuetify({
       mdiHandshake: mdiHandshake,
       mdiSend: mdiSend,
       mdiShuffleVariant: mdiShuffleVariant,
+      mdiLinkVariant: mdiLinkVariant,
       mdiGithub: mdiGithub,
       mdiYoutube: mdiYoutube,
     },

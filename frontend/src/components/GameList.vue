@@ -14,8 +14,8 @@
       >
         <div class="saved-game-info">
           <span class="saved-game-number">{{ index + 1 }}.</span>
-          <span class="saved-game-color" :title="opponentOf(game, urbit.ship)">
-            {{ colorOf(game, urbit.ship) === 'black' ? 'B' : 'W' }} {{ cite(opponentOf(game, urbit.ship)) }}
+          <span class="saved-game-color" :title="opponentOf(game, urbit.ship) || 'Whoever has the game link'">
+            {{ colorOf(game, urbit.ship) === 'black' ? 'B' : 'W' }} {{ playerName(opponentOf(game, urbit.ship)) }}
           </span>
           <span v-if="SHOW_VARIANTS" class="saved-game-moves">{{ variantLabel(game) }}</span>
           <span class="saved-game-moves">{{ moveCount(game) }} moves</span>
@@ -32,7 +32,7 @@
 
 <script setup>
 import { useUrbitStore } from '@/stores/urbit'
-import { cite, colorOf, formatDate, isMyTurn, moveCount, opponentOf, scoreText } from '@/lib/games'
+import { colorOf, formatDate, isMyTurn, moveCount, opponentOf, playerName, scoreText } from '@/lib/games'
 import { SHOW_VARIANTS, getVariant } from '@/lib/variants'
 
 defineProps({

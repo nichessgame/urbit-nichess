@@ -19,6 +19,13 @@
 ::
 +$  square   @ud
 +$  move     [src=square dst=square]
+::  $player: who plays one side of a game
+::
+::    A ship, or in a link game, whoever has the game's link. The link
+::    carries .key, a secret that lets its holder play that side without
+::    being on Urbit, see $guest-action.
+::
++$  player   $@(ship [%link key=@uv])
 ::  $reason: why a game ended
 ::
 ::    %resign: the loser resigned
@@ -37,13 +44,13 @@
 ::    .moves is the number of moves made when the offer was sent. The offer
 ::    lapses as soon as the other player makes a move.
 ::
-+$  draw-offer  [by=ship moves=@ud]
++$  draw-offer  [by=player moves=@ud]
 ::
 +$  game
   $:  id=game-id
       =variant
-      white=ship
-      black=ship
+      white=player
+      black=player
       moves=(list move)
       draw=(unit draw-offer)
       result=(unit result)
@@ -70,8 +77,11 @@
 +$  color-choice  ?(%white %black %random)
 ::  $action: frontend to own agent (mark %nichess-action)
 ::
+::    %invite starts a link game against whoever has its link.
+::
 +$  action
   $%  [%challenge who=ship =variant color=color-choice]
+      [%invite =variant color=color-choice]
       [%accept id=game-id]
       [%decline id=game-id]
       [%cancel id=game-id]
@@ -81,6 +91,24 @@
       [%accept-draw id=game-id]
       [%decline-draw id=game-id]
       [%end id=game-id =outcome]
+  ==
+::  $guest-action: the link side of a link game (mark %nichess-guest)
+::
+::    Sent from the guest page at /nichess/play by anyone, usually through
+::    an Eyre guest session. Only .key decides whether it's accepted, not
+::    the sender. Like the other player's frontend, the guest page can't
+::    end the game with a result decided by the rules, our frontend does.
+::
++$  guest-action
+  $:  id=game-id
+      key=@uv
+      $=  act
+      $%  [%move =move]
+          [%resign ~]
+          [%offer-draw ~]
+          [%accept-draw ~]
+          [%decline-draw ~]
+      ==
   ==
 ::  $peer: agent to agent across ships (mark %nichess-peer)
 ::
@@ -106,7 +134,8 @@
 ::  $update: agent to frontend on /updates (mark %nichess-update)
 ::
 ::    %game carries the whole game after every change, which keeps the
-::    frontend simple and is small since a move is two numbers.
+::    frontend simple and is small since a move is two numbers. The guest
+::    page of a link game gets %game updates on /guest/[id]/[key].
 ::
 +$  update
   $%  [%game =game]

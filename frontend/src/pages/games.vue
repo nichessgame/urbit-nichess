@@ -164,13 +164,43 @@
     <!-- A draw offer from the opponent -->
     <div v-if="drawOfferedToMe" class="draw-offer mt-3" role="alert">
       <v-icon icon="$mdiHandshake" class="draw-offer-icon" />
-      <span class="draw-offer-text">{{ cite(opponent) }} offered a draw</span>
+      <span class="draw-offer-text">{{ playerName(opponent) }} offered a draw</span>
       <div class="draw-offer-actions">
         <v-btn class="site-button-secondary" variant="flat" size="small" :disabled="busy" @click="answerDraw(true)">
           Accept
         </v-btn>
         <v-btn class="site-button-secondary" variant="flat" size="small" :disabled="busy" @click="answerDraw(false)">
           Decline
+        </v-btn>
+      </div>
+    </div>
+
+    <!-- The guest's link, while a link game is on -->
+    <div v-if="link" class="guest-link mt-3">
+      <div class="guest-link-text">
+        Send this link to the friend you're playing. Anyone who opens it can play
+        {{ game.link.color }}, without being on Urbit.
+        <template v-if="localAddress">
+          Your ship is open at a local address, so the link only works for others
+          if you replace it with an address they can reach.
+        </template>
+      </div>
+      <div class="guest-link-row">
+        <input
+          class="guest-link-input"
+          :value="link"
+          readonly
+          aria-label="Game link"
+          @focus="$event.target.select()"
+        />
+        <v-btn
+          class="site-button-secondary"
+          variant="flat"
+          size="small"
+          :prepend-icon="linkCopied ? '$mdiCheckCircle' : '$mdiContentCopy'"
+          @click="copyLink"
+        >
+          {{ linkCopied ? 'Copied' : 'Copy' }}
         </v-btn>
       </div>
     </div>
@@ -196,11 +226,11 @@
         <div v-if="game" class="players-row mb-3">
           <span class="player">
             <span class="player-label">White</span>
-            <span class="player-name" :title="game.white">{{ cite(game.white) }}</span>
+            <span class="player-name" :title="game.white || 'Whoever has the game link'">{{ playerName(game.white) }}</span>
           </span>
           <span class="player">
             <span class="player-label">Black</span>
-            <span class="player-name" :title="game.black">{{ cite(game.black) }}</span>
+            <span class="player-name" :title="game.black || 'Whoever has the game link'">{{ playerName(game.black) }}</span>
           </span>
           <v-btn
             v-if="moveHistory.length > 0"
@@ -273,16 +303,12 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { TheChessboard } from 'vue3-nichessboard'
 import 'vue3-nichessboard/style.css'
-import { PieceType } from 'nichess'
 import { useAppStore } from '@/stores/app'
 import { useUrbitStore } from '@/stores/urbit'
-import { checkMoves } from '@/lib/referee'
 import { isVariantSupported } from '@/lib/variants'
-import { squareToIndex, toBoardMove } from '@/lib/squares'
-import { cite, colorOf, formatMoves, isMyTurn, opponentOf, reasonText, scoreText } from '@/lib/games'
-import MoveSound from '@/assets/Move.ogg'
-import CaptureSound from '@/assets/Capture.ogg'
+import { colorOf, formatMoves, guestLink, isMyTurn, opponentOf, playerName, reasonText, scoreText } from '@/lib/games'
 import { useBoardDisplaySettings } from '@/composables/useBoardDisplaySettings'
+import { useGameBoard } from '@/composables/useGameBoard'
 import { useTitle } from '@/composables/useTitle'
 import BoardSettingsButton from '@/components/BoardSettingsButton.vue'
 import ChallengeForm from '@/components/ChallengeForm.vue'
@@ -313,7 +339,6 @@ const challengeForm = ref(null)
 
 const game = computed(() => urbit.games[props.gameId] ?? null)
 const loadState = ref('loading') // 'loading', 'loaded' or 'missing'
-const supported = computed(() => game.value && isVariantSupported(game.value.variant) && game.value.moves)
 const myColor = computed(() => game.value ? colorOf(game.value, urbit.ship) : null)
 const opponent = computed(() => game.value ? opponentOf(game.value, urbit.ship) : '')
 const drawOfferedToMe = computed(() => game.value && !game.value.result && game.value.draw && game.value.draw.by !== urbit.ship)
@@ -321,27 +346,43 @@ const drawOfferedByMe = computed(() => game.value && game.value.draw?.by === urb
 const incomingCount = computed(() => urbit.incoming.filter(c => !c.accepting).length)
 const finishedGames = computed(() => urbit.gameList.filter(g => g.result))
 
-// The moves the rules allow, in board notation. A game that ends with an
-// illegal move is shown up to the move before it.
-const legalMoves = computed(() => {
-  if (!supported.value) return []
-  const check = checkMoves(game.value.variant, game.value.moves)
-  return game.value.moves.slice(0, check.legalCount).map(toBoardMove)
-})
-
-const moveHistory = ref([])
-const currentMoveIndex = ref(0)
 const confirming = ref(null)
 const busy = ref(false)
 const actionError = ref('')
 const copyMessage = ref({ text: '', type: 'info', show: false })
+const linkCopied = ref(false)
 const activeTab = ref(props.gameId ? 'moves' : 'challenges')
 
-let boardAPI = null
-// Our move is on the board but the ship's copy of the game doesn't have it
-// yet. The poke's ack and the update with the move can arrive in either
-// order, so this is only cleared once the update arrives (or the poke fails).
-let pendingMove = false
+const {
+  supported,
+  moveHistory,
+  currentMoveIndex,
+  handleBoardCreated,
+  handleMove,
+  flipBoard,
+  undoMove,
+  redoMove,
+  undoAll,
+  redoAll,
+  jumpToMove,
+} = useGameBoard({
+  game,
+  myColor,
+  boardConfig,
+  sendMove(g, src, dst) {
+    confirming.value = null
+    actionError.value = ''
+    return urbit.move(g.id, src, dst)
+  },
+  onMoveError() {
+    actionError.value = 'Your move wasn\'t accepted by your ship.'
+  },
+})
+
+// The link of a link game, for the guest while the game is on
+const link = computed(() => game.value?.link && !game.value.result ? guestLink(game.value) : '')
+// The link only works for others if they can reach the ship at this address
+const localAddress = computed(() => /^(localhost|127\.|\[::1\])/.test(window.location.hostname))
 
 const statusText = computed(() => {
   if (!props.gameId) return ''
@@ -351,7 +392,7 @@ const statusText = computed(() => {
   if (!supported.value) return ''
   if (game.value.result) return `${scoreText(game.value.result)}  ·  ${reasonText(game.value.result)}`
   if (!myColor.value) return ''
-  return isMyTurn(game.value, urbit.ship) ? 'Your move' : `${cite(opponent.value)} to move`
+  return isMyTurn(game.value, urbit.ship) ? 'Your move' : `${playerName(opponent.value)} to move`
 })
 
 
@@ -360,6 +401,7 @@ watch(
   async ([status, gameId]) => {
     confirming.value = null
     actionError.value = ''
+    linkCopied.value = false
     if (status !== 'connected') return
     if (!gameId) {
       // Show the latest active game, if there is one
@@ -382,132 +424,13 @@ watch(
   { immediate: true }
 )
 
-// New moves from the ship
-watch(legalMoves, () => syncBoard(true))
 // A game that just started, e.g. from an accepted challenge
 watch(game, (next, previous) => {
   if (next && next.id !== previous?.id && !next.result && next.moveCount === 0) activeTab.value = 'moves'
 })
-watch(myColor, (color) => {
-  boardConfig.orientation = color === 'black' ? 'black' : 'white'
-})
 watch(() => game.value?.result, () => {
   confirming.value = null
-  updateMovable()
 })
-
-function attackOf(move) {
-  return boardAPI.getPiece(move.to).type !== PieceType.NO_PIECE
-}
-
-function sameMove(a, b) {
-  return a.from === b.from && a.to === b.to
-}
-
-// Bring the board up to date with the moves the ship has
-function syncBoard(withSound) {
-  if (!boardAPI) return
-  const target = legalMoves.value
-  const known = moveHistory.value
-  const isPrefix = known.length <= target.length && known.every((move, i) => sameMove(move, target[i]))
-
-  if (!isPrefix) {
-    // Our pending move isn't in the ship's copy yet, wait for it
-    if (pendingMove && known.length === target.length + 1 &&
-        target.every((move, i) => sameMove(move, known[i]))) {
-      return
-    }
-    replayAll(target)
-    return
-  }
-  // The ship has all our moves
-  pendingMove = false
-  if (known.length === target.length) {
-    updateMovable()
-    return
-  }
-
-  // Back to the latest position before adding moves
-  while (currentMoveIndex.value < known.length) {
-    boardAPI.redoLastMove()
-    currentMoveIndex.value++
-  }
-  let last = null
-  for (const move of target.slice(known.length)) {
-    last = { ...move, attack: attackOf(move) }
-    boardAPI.move(move, false)
-    moveHistory.value.push(last)
-  }
-  currentMoveIndex.value = moveHistory.value.length
-  if (withSound && last) playSound(last)
-  updateMovable()
-}
-
-function replayAll(moves) {
-  boardAPI.resetBoard()
-  moveHistory.value = []
-  for (const move of moves) {
-    const attack = attackOf(move)
-    boardAPI.move(move, false)
-    moveHistory.value.push({ ...move, attack })
-  }
-  currentMoveIndex.value = moveHistory.value.length
-  updateMovable()
-}
-
-// Only our pieces can be moved, on our turn, at the latest position
-function updateMovable() {
-  if (!boardAPI) return
-  const canMove = game.value && !game.value.result && !pendingMove &&
-    currentMoveIndex.value === moveHistory.value.length &&
-    isMyTurn(game.value, urbit.ship) && moveHistory.value.length === game.value.moves.length
-  if (canMove) {
-    boardAPI.allowMoves()
-  } else {
-    boardAPI.forbidMoves()
-  }
-}
-
-function handleBoardCreated(api) {
-  boardAPI = api
-  moveHistory.value = []
-  currentMoveIndex.value = 0
-  pendingMove = false
-  boardConfig.orientation = myColor.value === 'black' ? 'black' : 'white'
-  replayAll(legalMoves.value)
-}
-
-// We made a move on the board
-async function handleMove(move) {
-  const g = game.value
-  const src = squareToIndex(move.from)
-  const dst = squareToIndex(move.to)
-  const atLatest = currentMoveIndex.value === moveHistory.value.length
-  // Check it with the rules before sending it, like the opponent will
-  const check = g && checkMoves(g.variant, [...g.moves, [src, dst]])
-  if (!atLatest || !isMyTurn(g, urbit.ship) || !check || check.legalCount !== g.moves.length + 1) {
-    replayAll(legalMoves.value)
-    return
-  }
-
-  moveHistory.value.push({ from: move.from, to: move.to, attack: move.attack })
-  currentMoveIndex.value = moveHistory.value.length
-  playSound(move)
-  confirming.value = null
-  actionError.value = ''
-
-  pendingMove = true
-  updateMovable()
-  try {
-    await urbit.move(g.id, src, dst)
-  } catch (error) {
-    console.error('Move failed:', error)
-    actionError.value = 'Your move wasn\'t accepted by your ship.'
-    // Take the move back off the board
-    pendingMove = false
-    syncBoard(false)
-  }
-}
 
 async function runAction(action, failure) {
   confirming.value = null
@@ -561,78 +484,14 @@ function newGame() {
   challengeForm.value?.start(opponent.value)
 }
 
-function playSound(move) {
-  if (!appStore.soundEnabled) return
-  new Audio(move.attack ? CaptureSound : MoveSound).play().catch(() => {})
-}
-
-function flipBoard() {
-  if (boardAPI) boardAPI.toggleOrientation()
-}
-
-function undoMove() {
-  if (boardAPI && currentMoveIndex.value > 0) {
-    boardAPI.undoLastMove()
-    currentMoveIndex.value--
-    updateMovable()
+async function copyLink() {
+  try {
+    await navigator.clipboard.writeText(link.value)
+    linkCopied.value = true
+    setTimeout(() => { linkCopied.value = false }, 3000)
+  } catch (err) {
+    actionError.value = 'Unable to copy the link, select it and copy it instead.'
   }
-}
-
-function redoWithSound() {
-  const move = moveHistory.value[currentMoveIndex.value]
-  boardAPI.redoLastMove()
-  currentMoveIndex.value++
-  playSound(move)
-}
-
-function redoMove() {
-  if (boardAPI && currentMoveIndex.value < moveHistory.value.length) {
-    redoWithSound()
-    updateMovable()
-  }
-}
-
-function undoAll() {
-  if (!boardAPI) return
-
-  while (currentMoveIndex.value > 0) {
-    boardAPI.undoLastMove()
-    currentMoveIndex.value--
-  }
-
-  if (appStore.soundEnabled) {
-    new Audio(MoveSound).play().catch(() => {})
-  }
-  updateMovable()
-}
-
-function redoAll() {
-  if (!boardAPI || currentMoveIndex.value >= moveHistory.value.length) return
-
-  while (currentMoveIndex.value < moveHistory.value.length - 1) {
-    boardAPI.redoLastMove()
-    currentMoveIndex.value++
-  }
-  redoWithSound()
-  updateMovable()
-}
-
-function jumpToMove(targetIndex) {
-  if (!boardAPI) return
-  if (targetIndex === currentMoveIndex.value) return
-
-  // Undo or redo to one before the target
-  while (currentMoveIndex.value > targetIndex - 1) {
-    boardAPI.undoLastMove()
-    currentMoveIndex.value--
-  }
-  while (currentMoveIndex.value < targetIndex - 1) {
-    boardAPI.redoLastMove()
-    currentMoveIndex.value++
-  }
-  // Final move with correct sound
-  redoWithSound()
-  updateMovable()
 }
 
 async function copyMoveHistory() {
@@ -743,6 +602,38 @@ async function copyMoveHistory() {
   display: flex;
   gap: 8px;
   margin-left: auto;
+}
+
+.guest-link {
+  background: var(--board-subpanel-bg);
+  border: 1px solid var(--board-panel-border);
+  border-radius: 6px;
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+.guest-link-text {
+  color: var(--site-text-muted);
+  font-size: 13px;
+}
+
+.guest-link-row {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.guest-link-input {
+  background: var(--board-row-bg);
+  border: 1px solid var(--board-panel-border);
+  border-radius: 4px;
+  color: var(--site-text-strong);
+  flex: 1;
+  font-family: var(--site-font-mono);
+  font-size: 13px;
+  min-width: 0;
+  padding: 6px 8px;
 }
 
 .action-error {

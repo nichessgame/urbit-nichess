@@ -14,6 +14,9 @@ analysis page only lets you move the pieces.
 - Game Viewer and Analysis: replay and explore your games, which are loaded
   from your ship, so they're the same on every device
 - FAQ, Rules and Tools
+- Guest page (`/nichess/play`, not part of the glob): where someone who isn't on
+  Urbit plays a link game. The Challenges tab's Create link button starts one
+  and the game shows the link to send. See "Link games" in `../backend/README.md`.
 
 Games live on the ship, see `../backend`. The agent doesn't know the rules, so
 `src/lib/referee.js` replays every unfinished game with nichess-ts: moves must
@@ -46,6 +49,18 @@ The last argument is the ship's pier. It's optional, but if the `%nichess` desk
 is mounted there, the glob's hash is written to the mounted docket file so the
 next `|commit %nichess` doesn't reset the glob. You can also upload `dist` from
 the ship's `/docket/upload` page.
+
+The guest page of link games is built separately into one HTML file with
+everything inlined, `../backend/desk/web/play.html`, because the agent serves it
+rather than docket. `../backend/install.sh` runs this build:
+
+```
+npm run build:play
+```
+
+Its source is `play.html` and `src/guest`, and it shares the board code with the
+games page (`src/composables/useGameBoard.js`). It doesn't use Vuetify or the
+router, to keep it small.
 
 Docket's upload drops zero bytes from the end of every file, which corrupts
 binary files such as fonts. That's why the fonts are inlined in the CSS (see

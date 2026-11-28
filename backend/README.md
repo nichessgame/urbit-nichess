@@ -18,7 +18,11 @@ or a move turns out to be illegal, the frontend reports it to its own agent
 - `sur/nichess.hoon`: types, including the frontend and ship-to-ship protocols
 - `lib/nichess.hoon`: JSON conversion and helpers
 - `mar/nichess/`: marks for frontend actions (`%nichess-action`), messages
-  between ships (`%nichess-peer`) and updates for the frontend (`%nichess-update`)
+  between ships (`%nichess-peer`), updates for the frontend (`%nichess-update`)
+  and actions from the guest page of link games (`%nichess-guest`)
+- `mar/html.hoon`: for the guest page
+- `web/play.html`: the guest page, built by `install.sh` from `../frontend`
+  (see `vite.play.config.mjs` there) and not kept in git
 - `tests/app/nichess.hoon`: unit tests
 - The rest (`lib/default-agent.hoon`, `mar/json.hoon`, docket files, ...) are
   standard dependencies copied from the `%base` and `%landscape` desks.
@@ -50,11 +54,46 @@ from any device logged in to the ship.
 Messages that arrive after a game ended are ignored, e.g. a move that crossed
 the opponent's resignation.
 
+## Link games
+
+A player can also play someone who isn't on Urbit. `{"invite": {"variant":
+"nichess-1", "color": "random"}}` starts a game right away, where the other
+side is played by whoever has the game's link:
+
+```
+https://<ship's address>/nichess/play#<game id>/<key>
+```
+
+The key is a random 128-bit secret made for the game, and it's the only thing
+the agent checks: anyone with the link can play that side. The game id and key
+are in the fragment, which browsers don't send, so they don't end up in the
+logs of the ship or of a proxy in front of it (e.g. Tlon's hosting).
+
+The agent binds `/nichess/play` with Eyre and serves `web/play.html` to anyone
+who asks, without a login. Docket only serves the glob to the ship's owner, so
+the guest page is a separate build. Eyre gives visitors who aren't logged in a
+guest session with a made-up comet identity, which lets the page use a channel
+like the ship's own frontend does: it subscribes to `/guest/<id>/<key>` and
+pokes `%nichess-guest`. Both fail unless the key matches. Guests can't scry,
+and every other poke and subscription still only accepts our own ship.
+
+The guest page can't end the game with a result decided by the rules. The
+host's frontend does that, as for other games, so the result is recorded once
+the host opens Nichess. The guest page shows the end of the game right away by
+replaying the moves itself.
+
+For the link to work for others, the ship has to be reachable at a public
+address, as hosted ships are (e.g. `https://sampel-palnet.tlon.network`). The
+frontend makes the link from the address it's open at.
+
 ### Frontend interface
 
-- Pokes with mark `%nichess-action` (JSON): `challenge`, `accept`, `decline`,
-  `cancel`, `move`, `resign`, `offer-draw`, `accept-draw`, `decline-draw` and
-  `end`. See `+dejs` in `lib/nichess.hoon` for the JSON.
+- Pokes with mark `%nichess-action` (JSON): `challenge`, `invite`, `accept`,
+  `decline`, `cancel`, `move`, `resign`, `offer-draw`, `accept-draw`,
+  `decline-draw` and `end`. See `+dejs` in `lib/nichess.hoon` for the JSON.
+- In games, `white` and `black` are ships, or `null` for the link side of a link
+  game, and `link` is `{"color": ..., "key": ...}` in link games and `null`
+  otherwise. A draw offer's `by` is `null` if the guest made it.
 - Subscription on `/updates`: `{"type": "game", "game": {...}}` after any change
   to a game, `{"type": "challenge", ...}` and `{"type": "challenge-gone", ...}`.
 - Scries: `/games` (all games without moves), `/game/<id>` (one game with
@@ -69,7 +108,8 @@ There is only Nichess 1 for now, but every challenge and game records its
 nothing needs to be migrated. A ship that doesn't know a variant rejects
 challenges for it, and the challenger is told the challenge failed.
 
-The agent's state is versioned (`state-0`) for later changes to its shape.
+The agent's state is versioned for later changes to its shape. `state-1` added
+link games, and games from `state-0` are kept as they are.
 
 ## Development
 
@@ -80,7 +120,9 @@ You need a ship with a mounted `%nichess` desk. In its dojo:
 |mount %nichess
 ```
 
-Then copy the desk in, commit and install:
+Then copy the desk in, commit and install. `install.sh` builds the guest page
+into `desk/web` first, so install the frontend's dependencies before (see
+`../frontend/README.md`).
 
 ```
 ./install.sh ../mycomet our

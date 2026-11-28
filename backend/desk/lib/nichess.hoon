@@ -13,24 +13,32 @@
   |=  c=color
   ^-  color
   ?:(?=(%white c) %black %white)
-::  +ship-color: .who's color in .game, if .who plays in it
+::  +player-color: .who's color in .game, if .who plays in it
 ::
-++  ship-color
-  |=  [=game who=ship]
+++  player-color
+  |=  [=game who=player]
   ^-  (unit color)
   ?:  =(who white.game)  `%white
   ?:  =(who black.game)  `%black
   ~
 ::
-++  color-ship
+++  color-player
   |=  [=game c=color]
-  ^-  ship
+  ^-  player
   ?:(?=(%white c) white.game black.game)
 ::
 ++  opponent
   |=  [=game our=ship]
-  ^-  ship
+  ^-  player
   ?:(=(our white.game) black.game white.game)
+::  +link: the color and key of the link side, if .game is a link game
+::
+++  link
+  |=  =game
+  ^-  (unit [=color key=@uv])
+  ?^  white.game  `[%white key.white.game]
+  ?^  black.game  `[%black key.black.game]
+  ~
 ::  +moved-since: has .c made a move at or after move number .num?
 ::
 ++  moved-since
@@ -65,6 +73,13 @@
     |=  who=@p
     ^-  json
     s+(scot %p who)
+  ::  +player: a ship, or null for the link side of a link game
+  ::
+  ++  player
+    |=  p=^player
+    ^-  json
+    ?^  p  ~
+    (ship p)
   ::
   ++  update
     |=  upd=^update
@@ -98,8 +113,9 @@
     ^-  (list [@t json])
     :~  id+s+id.g
         variant+s+variant.g
-        white+(ship white.g)
-        black+(ship black.g)
+        white+(player white.g)
+        black+(player black.g)
+        link+(link g)
         draw+?~(draw.g ~ (draw-offer u.draw.g))
         result+?~(result.g ~ (result u.result.g))
         started+(time started.g)
@@ -110,11 +126,19 @@
     |=  m=^move
     ^-  json
     a+~[(numb src.m) (numb dst.m)]
+  ::  +link: the link side's color and key, null if not a link game
+  ::
+  ++  link
+    |=  g=^game
+    ^-  json
+    =/  l  (^link g)
+    ?~  l  ~
+    (pairs color+s+color.u.l key+s+(scot %uv key.u.l) ~)
   ::
   ++  draw-offer
     |=  d=^draw-offer
     ^-  json
-    (pairs by+(ship by.d) moves+(numb moves.d) ~)
+    (pairs by+(player by.d) moves+(numb moves.d) ~)
   ::
   ++  result
     |=  r=^result
@@ -153,6 +177,7 @@
     %.  jon
     %-  of
     :~  challenge+(ot who+(se %p) variant+variant color+color-choice ~)
+        invite+(ot variant+variant color+color-choice ~)
         accept+id
         decline+id
         cancel+id
@@ -162,6 +187,27 @@
         accept-draw+id
         decline-draw+id
         end+(ot id+so outcome+outcome ~)
+    ==
+  ::  +guest-action: from the guest page of a link game
+  ::
+  ::    {"id": "0v...", "key": "0v...", "action": {"move": {"src": 12, "dst": 28}}},
+  ::    or "action": {"resign": null}, and so on.
+  ::
+  ++  guest-action
+    |=  jon=json
+    ^-  ^guest-action
+    %.  jon
+    %-  ot
+    :~  id+so
+        key+(se %uv)
+        :-  %action
+        %-  of
+        :~  move+(ot src+ni dst+ni ~)
+            resign+ul
+            offer-draw+ul
+            accept-draw+ul
+            decline-draw+ul
+        ==
     ==
   ::
   ++  id  (ot id+so ~)

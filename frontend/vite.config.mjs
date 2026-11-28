@@ -82,6 +82,8 @@ export default defineConfig(({ mode }) => {
         '^/~/': shipUrl,
         // The dev server prefixes index.html's /session.js with the base
         [`^${base}session.js`]: { target: shipUrl, rewrite: () => '/session.js' },
+        // The guest page of link games, served by the agent
+        '^/nichess/': shipUrl,
       },
     },
     css: {

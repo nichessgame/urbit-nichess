@@ -2,7 +2,7 @@
 import { defineStore } from 'pinia'
 import Urbit from '@urbit/http-api'
 import { checkMoves } from '@/lib/referee'
-import { cite, colorOf, opponentOf } from '@/lib/games'
+import { cite, colorOf, opponentOf, playerName } from '@/lib/games'
 
 // Games and challenges, kept on the ship by the %nichess agent. The agent
 // only passes messages between ships, so this store is also where finished
@@ -32,6 +32,8 @@ export const useUrbitStore = defineStore('urbit', {
     notice: null,
     // A challenge we accepted, its game opens when it starts
     awaitingGame: null,
+    // We started a link game, it opens when the agent tells us about it
+    awaitingInvite: false,
   }),
   getters: {
     gameList: state => Object.values(state.games).sort((a, b) => b.updated - a.updated),
@@ -154,8 +156,12 @@ export const useUrbitStore = defineStore('urbit', {
       }
     },
     noticeGameChange(before, game) {
-      const opponent = cite(opponentOf(game, this.ship))
+      const opponent = playerName(opponentOf(game, this.ship))
       if (!before) {
+        if (game.link && this.awaitingInvite) {
+          this.awaitingInvite = false
+          this.awaitingGame = game.id
+        }
         this.notify(`Game against ${opponent} started`, game.id, 'start')
         return
       }
@@ -185,6 +191,15 @@ export const useUrbitStore = defineStore('urbit', {
     },
     challenge(who, variant, color) {
       return this.poke({ challenge: { who, variant, color } })
+    },
+    async invite(variant, color) {
+      this.awaitingInvite = true
+      try {
+        await this.poke({ invite: { variant, color } })
+      } catch (error) {
+        this.awaitingInvite = false
+        throw error
+      }
     },
     accept(id) {
       this.awaitingGame = id

@@ -3,9 +3,11 @@
 /mycomet
 /mycomet2
 
-# Frontend dependencies and build output
+# Frontend dependencies and build output, including the guest page that
+# backend/install.sh builds into the desk
 node_modules
 dist
+/backend/desk/web/
 
 # Local settings, e.g. frontend/.env.local with VITE_SHIP_URL
 *.local

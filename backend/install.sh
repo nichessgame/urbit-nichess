@@ -8,6 +8,9 @@
 # After copying, run |commit %nichess in the dojo, and |install our %nichess
 # the first time.
 #
+# The guest page of link games is built from ../frontend into desk/web first,
+# so the frontend's dependencies must be installed (npm install there).
+#
 # The docket file names the ship that distributes the frontend glob. Pass
 # [glob-ship] (e.g. ~zod, or "our" for the ship in <pier>) to replace it, for
 # example when testing on a development ship that will serve the glob itself.
@@ -15,7 +18,7 @@
 set -euo pipefail
 
 if [ $# -lt 1 ]; then
-  sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'
   exit 1
 fi
 
@@ -28,6 +31,9 @@ if [ ! -d "$target" ]; then
   echo "error: $target doesn't exist, mount the desk first with |mount %nichess" >&2
   exit 1
 fi
+
+# The agent serves this page itself, see frontend/vite.play.config.mjs
+(cd "$here/../frontend" && npm run --silent build:play)
 
 # The docket file is handled separately below
 rsync -a --delete --exclude desk.docket-0 "$here/desk/" "$target/"
