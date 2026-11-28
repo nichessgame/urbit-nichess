@@ -107,7 +107,11 @@ Run the tests in the dojo with:
 Install the app on a second ship from the first: on the first ship run
 `|public %nichess`, then on the second ship run
 `|install ~first-ship %nichess`. That ship gets the frontend over Ames, along
-with every later commit. Fake ships (`-F`) can only talk to other fake ships, so
+with every later commit. The first ship's docket file must name itself as the
+glob's source and have an uploaded glob (`install.sh <pier> our`, then
+`upload-glob.sh`), or the second ship tries to fetch the glob from
+`~riclur-macned` and shows it as failed. If the second ship's `+vats` says
+`suspended until next update`, run `|revive %nichess` there. Fake ships (`-F`) can only talk to other fake ships, so
 use two fake ships or two real ones (e.g. two comets).
 
 ## Publishing

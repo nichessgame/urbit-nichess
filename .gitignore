@@ -1,6 +1,7 @@
 # Urbit binary and development ships
 /urbit
 /mycomet
+/mycomet2
 
 # Frontend dependencies and build output
 node_modules
