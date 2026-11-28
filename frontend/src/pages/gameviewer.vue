@@ -199,7 +199,7 @@
         <GameList
           :games="urbit.gameList"
           :selected-id="loadedGameId"
-          info="Your games are saved on your ship."
+          info=""
           @select="loadSavedGame"
         />
       </div>

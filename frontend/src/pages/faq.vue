@@ -20,6 +20,16 @@
       </details>
 
       <details class="faq-item site-panel">
+        <summary>How can I play against the AI?</summary>
+        <p>
+            Head over to
+            <a class="site-link" href="https://www.nichess.org">https://www.nichess.org</a>
+            and start a new game.
+        </p>
+      </details>
+
+
+      <details class="faq-item site-panel">
         <summary>I made a Nichess variant / I have ideas how to improve Nichess.</summary>
         <p>
             Great. Send your ideas to contact@nichess.org.

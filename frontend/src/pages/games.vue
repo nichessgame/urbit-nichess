@@ -223,7 +223,7 @@
           </div>
 
           <div v-if="!props.gameId" class="no-moves">
-            No game selected. Challenge someone or pick a game in the Games tab.
+            No game selected.
           </div>
           <div v-else-if="moveHistory.length === 0" class="no-moves">No moves yet</div>
           <div v-else class="move-list">
@@ -253,7 +253,7 @@
         <GameList
           :games="finishedGames"
           :selected-id="props.gameId"
-          info="Your games are saved on your ship, so you can see them from any device."
+          info=""
           empty-text="No finished games"
           @select="openGame"
         />
