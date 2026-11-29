@@ -57,18 +57,51 @@
       </button>
     </div>
 
-    <div class="invite-row">
-      <span class="invite-text">Friend not on Urbit? Play them with a link.</span>
-      <v-btn
-        class="site-button-secondary"
-        variant="flat"
-        size="small"
-        prepend-icon="$mdiLinkVariant"
-        :loading="inviting"
-        @click="createInvite"
-      >
-        Create link
-      </v-btn>
+    <!-- A link game, for friends who aren't on Urbit -->
+    <div class="invite-section">
+      <div class="invite-text">Friends not on Urbit? Play with links instead.</div>
+      <div class="option-row" role="radiogroup" aria-label="Guests">
+        <span class="option-label">Guests</span>
+        <button
+          v-for="option in guestOptions"
+          :key="option.value"
+          :class="['site-option', 'small-option', { 'site-option-selected': guests === option.value }]"
+          type="button"
+          role="radio"
+          :aria-checked="guests === option.value"
+          @click="guests = option.value"
+        >
+          {{ option.label }}
+        </button>
+      </div>
+      <div v-if="guests === 'one'" class="option-row" role="radiogroup" aria-label="Guest plays">
+        <span class="option-label">Guest plays</span>
+        <button
+          v-for="option in colorOptions"
+          :key="option.value"
+          :class="['site-option', 'small-option', { 'site-option-selected': guestColor === option.value }]"
+          type="button"
+          role="radio"
+          :aria-checked="guestColor === option.value"
+          @click="guestColor = option.value"
+        >
+          <img v-if="option.image" :src="option.image" alt="" class="color-piece" />
+          <v-icon v-else icon="$mdiShuffleVariant" size="18" />
+          {{ option.label }}
+        </button>
+      </div>
+      <div class="invite-actions">
+        <v-btn
+          class="site-button-secondary"
+          variant="flat"
+          size="small"
+          prepend-icon="$mdiLinkVariant"
+          :loading="inviting"
+          @click="createInvite"
+        >
+          {{ guests === 'one' ? 'Create link' : 'Create links' }}
+        </v-btn>
+      </div>
     </div>
 
     <div v-if="message.text" :class="['form-message', `message-${message.type}`]" role="status">
@@ -81,7 +114,7 @@
 import { computed, nextTick, ref } from 'vue'
 import { useAppStore } from '@/stores/app'
 import { useUrbitStore } from '@/stores/urbit'
-import { normalizeShip, cite } from '@/lib/games'
+import { normalizeShip } from '@/lib/games'
 import { DEFAULT_VARIANT, SHOW_VARIANTS, VARIANTS } from '@/lib/variants'
 import whiteKing from '@/assets/wK.svg'
 import blackKing from '@/assets/bk.svg'
@@ -95,6 +128,14 @@ const variant = ref(DEFAULT_VARIANT)
 const message = ref({ text: '', type: 'info' })
 const sending = ref(false)
 const inviting = ref(false)
+// A link game: 'one' guest plays guestColor against us, 'two' play each other
+const guests = ref('one')
+const guestColor = ref('random')
+
+const guestOptions = [
+  { value: 'one', label: 'One' },
+  { value: 'two', label: 'Two' },
+]
 
 const colorOptions = [
   { value: 'white', label: 'White', image: whiteKing },
@@ -133,7 +174,7 @@ async function sendChallenge() {
   sending.value = true
   try {
     await urbit.challenge(who, variant.value, myColor.value)
-    message.value = { text: `Challenge sent to ${cite(who)}.`, type: 'success' }
+    message.value = { text: `Challenge sent to ${who}.`, type: 'success' }
     opponent.value = ''
   } catch (err) {
     console.error('Challenge failed:', err)
@@ -143,13 +184,15 @@ async function sendChallenge() {
   }
 }
 
-// A link game, it opens with its link once the ship starts it
+// A link game, it opens with its links once the ship starts it
 async function createInvite() {
   if (inviting.value) return
   message.value = { text: '', type: 'info' }
   inviting.value = true
+  // The agent takes our color, the opposite of the guest's
+  const ours = { white: 'black', black: 'white', random: 'random' }[guestColor.value]
   try {
-    await urbit.invite(variant.value, myColor.value)
+    await urbit.invite(variant.value, ours, guests.value)
   } catch (err) {
     console.error('Invite failed:', err)
     message.value = { text: 'Unable to create the game.', type: 'error' }
@@ -207,14 +250,16 @@ async function createInvite() {
   width: 20px;
 }
 
-.invite-row {
-  align-items: center;
+.invite-section {
   border-top: 1px solid var(--board-panel-border);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: space-between;
+  display: grid;
+  gap: 10px;
   padding-top: 10px;
+}
+
+.invite-actions {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .invite-text {

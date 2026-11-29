@@ -12,18 +12,29 @@
 ::            /x/active          unfinished games, with moves
 ::            /x/challenges      pending challenges
 ::
-::  Link games: the other side is played by whoever has the game's link,
-::  usually someone who isn't on Urbit. Their browser gets the guest page
-::  from /nichess/play, which is open to everyone, and uses an Eyre guest
-::  session to subscribe to /guest/[id]/[key] and poke %nichess-guest.
-::  The key, a secret in the link, is all that's checked.
+::  Link games: one side, or both, is played by whoever has that side's
+::  link, usually someone who isn't on Urbit. Their browser gets the guest
+::  page from /nichess/play, which is open to everyone, and uses an Eyre
+::  guest session to subscribe to /guest/[id]/[key] and poke
+::  %nichess-guest. The key, a secret in the link, is all that's checked.
 ::
 /-  *nichess
 /+  *nichess, default-agent, dbug, verb
 |%
 +$  versioned-state
-  $%  state-1
+  $%  state-2
+      state-1
       state-0
+  ==
+::  $state-2: .claims are results the rules decided, as one guest of a
+::  game between two guests reported it, see +handle-guest
+::
++$  state-2
+  $:  %2
+      games=(map game-id game)
+      incoming=(map game-id challenge)
+      outgoing=(map game-id challenge)
+      claims=(map game-id [=color =outcome])
   ==
 +$  state-1
   $:  %1
@@ -58,7 +69,7 @@
 ::
 %-  agent:dbug
 %+  verb  |
-=|  state-1
+=|  state-2
 =*  state  -
 ^-  agent:gall
 =<
@@ -83,21 +94,16 @@
   =/  ole  (mule |.(!<(versioned-state old)))
   ?:  ?=(%| -.ole)
     ~&  >>  %nichess-discarding-unknown-state
-    this(state *state-1)
-  =/  new=state-1
-    ?-    -.p.ole
-        %1  p.ole
-    ::
-        %0
-      ::  a $game-0 is already a valid $game
-      ::
-      :*  %1
-          (~(run by games.p.ole) |=(g=game-0 `game`g))
-          incoming.p.ole
-          outgoing.p.ole
-      ==
-    ==
-  this(state new)
+    this(state *state-2)
+  =/  old  p.ole
+  ::  a $game-0 is already a valid $game
+  ::
+  =?  old  ?=(%0 -.old)
+    [%1 (~(run by games.old) |=(g=game-0 `game`g)) incoming.old outgoing.old]
+  =?  old  ?=(%1 -.old)
+    [%2 games.old incoming.old outgoing.old ~]
+  ?>  ?=(%2 -.old)
+  this(state old)
 ::
 ++  on-poke
   |=  [=mark =vase]
@@ -132,8 +138,9 @@
     ::  can't scry
     ::
     =/  g  (guest-game:cor i.t.path i.t.t.path)
+    =/  =update  [%game (hide-keys g (slav %uv i.t.t.path))]
     :_  this
-    [%give %fact ~ %nichess-update !>(`update`[%game g])]~
+    [%give %fact ~ %nichess-update !>(update)]~
   ::
       [%http-response @ ~]
     `this
@@ -192,16 +199,18 @@
   ^-  card
   [%give %fact ~[/updates] %nichess-update !>(upd)]
 ::
-::  +give-game: send .game to our frontend, and to its guest page
+::  +give-game: send .game to our frontend, and to its guest pages
+::
+::    Each guest page only gets its own key, see +hide-keys.
 ::
 ++  give-game
   |=  =game
-  ^-  card
-  =/  l  (link game)
-  =/  paths=(list path)
-    ?~  l  ~[/updates]
-    ~[/updates /guest/[id.game]/(scot %uv key.u.l)]
-  [%give %fact paths %nichess-update !>(`update`[%game game])]
+  ^-  (list card)
+  :-  (give %game game)
+  %+  turn  (links game)
+  |=  [* key=@uv]
+  :^  %give  %fact  ~[/guest/[id.game]/(scot %uv key)]
+  [%nichess-update !>(`update`[%game (hide-keys game key)])]
 ::  +send: poke the %nichess agent on another ship
 ::
 ::    The wire records what was sent, so a nack can be handled.
@@ -266,7 +275,8 @@
 ::
 ++  put-game
   |=  =game
-  ^-  [card _state]
+  ^-  (quip card _state)
+  =?  claims  ?=(^ result.game)  (~(del by claims) id.game)
   [(give-game game) state(games (~(put by games) id.game game))]
 ::
 ++  start-game
@@ -299,24 +309,18 @@
     ==
   ::
       %invite
-    ::  the game starts right away, the guest moves once they open the link
+    ::  the game starts right away, guests move once they open their link.
+    ::  with two guests, we don't play and .color doesn't matter.
     ::
     =/  id  new-id
     =/  =color  (pick-color color.act)
-    =/  guest=player  [%link (end [3 16] (shas %nichess-key eny.bowl))]
-    =/  =game
-      :*  id
-          variant.act
-          ?:(?=(%white color) our.bowl guest)
-          ?:(?=(%white color) guest our.bowl)
-          ~
-          ~
-          ~
-          now.bowl
-          now.bowl
-      ==
-    =^  car  state  (put-game game)
-    [~[car] state]
+    =/  a=player  [%link (end [3 16] (shas %nichess-key eny.bowl))]
+    =/  b=player  [%link (end [3 16] (shas %nichess-key-2 eny.bowl))]
+    =/  [white=player black=player]
+      ?:  ?=(%two guests.act)  [a b]
+      ?:(?=(%white color) [our.bowl a] [a our.bowl])
+    =/  =game  [id variant.act white black ~ ~ ~ now.bowl now.bowl]
+    (put-game game)
   ::
       %accept
     =/  c  (~(got by incoming) id.act)
@@ -348,46 +352,49 @@
     ?>  &((valid-square src.move.act) (valid-square dst.move.act))
     =/  num  (lent moves.g)
     ?>  =(`(turn-color num) (player-color g our.bowl))
-    =^  car  state  (put-game (add-move g our.bowl move.act))
+    =^  caz  state  (put-game (add-move g our.bowl move.act))
     :_  state
-    (snoc (tell g [%move id.act num move.act]) car)
+    (weld (tell g [%move id.act num move.act]) caz)
   ::
       %resign
     =/  g  (get-game id.act)
     ?>  ?=(~ result.g)
     =/  me  (need (player-color g our.bowl))
-    =^  car  state  (put-game (finish g (other-color me) %resign))
+    =^  caz  state  (put-game (finish g (other-color me) %resign))
     :_  state
-    (snoc (tell g [%resign id.act]) car)
+    (weld (tell g [%resign id.act]) caz)
   ::
       %offer-draw
     =/  g  (get-game id.act)
     ?>  ?=(~ result.g)
+    ?>  !=(~ (player-color g our.bowl))
     ?>  ?=(~ draw.g)
     =/  num  (lent moves.g)
-    =^  car  state  (put-game g(draw `[our.bowl num], updated now.bowl))
+    =^  caz  state  (put-game g(draw `[our.bowl num], updated now.bowl))
     :_  state
-    (snoc (tell g [%offer-draw id.act num]) car)
+    (weld (tell g [%offer-draw id.act num]) caz)
   ::
       %accept-draw
     =/  g  (get-game id.act)
     ?>  ?=(~ result.g)
+    ?>  !=(~ (player-color g our.bowl))
     =/  them  (opponent g our.bowl)
     ?>  ?=(^ draw.g)
     ?>  =(them by.u.draw.g)
-    =^  car  state  (put-game (finish g %draw %draw-agreed))
+    =^  caz  state  (put-game (finish g %draw %draw-agreed))
     :_  state
-    (snoc (tell g [%accept-draw id.act]) car)
+    (weld (tell g [%accept-draw id.act]) caz)
   ::
       %decline-draw
     =/  g  (get-game id.act)
     ?>  ?=(~ result.g)
+    ?>  !=(~ (player-color g our.bowl))
     =/  them  (opponent g our.bowl)
     ?>  ?=(^ draw.g)
     ?>  =(them by.u.draw.g)
-    =^  car  state  (put-game g(draw ~, updated now.bowl))
+    =^  caz  state  (put-game g(draw ~, updated now.bowl))
     :_  state
-    (snoc (tell g [%decline-draw id.act]) car)
+    (weld (tell g [%decline-draw id.act]) caz)
   ::
       %end
     ::  our frontend replayed the moves and found that the rules ended
@@ -396,8 +403,7 @@
     ::
     =/  g  (get-game id.act)
     ?^  result.g  `state
-    =^  car  state  (put-game (finish g [winner reason]:outcome.act))
-    [~[car] state]
+    (put-game (finish g [winner reason]:outcome.act))
   ==
 ::  +handle-peer: messages from other ships
 ::
@@ -426,8 +432,8 @@
     =/  c  (~(got by outgoing) id.peer)
     ?>  =(who challenged.c)
     =.  outgoing  (~(del by outgoing) id.peer)
-    =^  car  state  (put-game (start-game c))
-    [~[(give %challenge-gone id.peer %accepted) car] state]
+    =^  caz  state  (put-game (start-game c))
+    [[(give %challenge-gone id.peer %accepted) caz] state]
   ::
   ?:  ?=(%decline -.peer)
     =/  c  (~(get by outgoing) id.peer)
@@ -457,32 +463,27 @@
     ?>  &((valid-square src.move.peer) (valid-square dst.move.peer))
     ?>  =(num.peer (lent moves.g))
     ?>  =(them (turn-color num.peer))
-    =^  car  state  (put-game (add-move g who move.peer))
-    [~[car] state]
+    (put-game (add-move g who move.peer))
   ::
       %resign
-    =^  car  state  (put-game (finish g (other-color them) %resign))
-    [~[car] state]
+    (put-game (finish g (other-color them) %resign))
   ::
       %offer-draw
     ::  if we moved since the offer was made, it has already lapsed
     ::
     =/  me  (other-color them)
     ?:  (moved-since g me moves.peer)  `state
-    =^  car  state  (put-game g(draw `[who moves.peer], updated now.bowl))
-    [~[car] state]
+    (put-game g(draw `[who moves.peer], updated now.bowl))
   ::
       %accept-draw
     ?>  ?=(^ draw.g)
     ?>  =(our.bowl by.u.draw.g)
-    =^  car  state  (put-game (finish g %draw %draw-agreed))
-    [~[car] state]
+    (put-game (finish g %draw %draw-agreed))
   ::
       %decline-draw
     ?.  ?=(^ draw.g)  `state
     ?.  =(our.bowl by.u.draw.g)  `state
-    =^  car  state  (put-game g(draw ~, updated now.bowl))
-    [~[car] state]
+    (put-game g(draw ~, updated now.bowl))
   ==
 ::  +handle-ack: a poke to another ship was acknowledged
 ::
@@ -497,8 +498,8 @@
     =/  c  (~(get by incoming) id)
     ?~  c  `state
     =.  incoming  (~(del by incoming) id)
-    =^  car  state  (put-game (start-game u.c))
-    [~[(give %challenge-gone id %accepted) car] state]
+    =^  caz  state  (put-game (start-game u.c))
+    [[(give %challenge-gone id %accepted) caz] state]
   %-  (slog leaf+"nichess: {(trip kind)} for {(trip id)} was rejected" u.p.sign)
   ?+  kind  `state
       %challenge
@@ -521,9 +522,8 @@
   |=  [id=@ta key=@ta]
   ^-  game
   =/  g  (get-game id)
-  =/  l  (link g)
   ~|  [%nichess-bad-link id]
-  ?>  &(?=(^ l) =(key (scot %uv key.u.l)))
+  ?>  (lien (links g) |=([* k=@uv] =(key (scot %uv k))))
   g
 ::  +handle-guest: the link side of a link game
 ::
@@ -536,10 +536,21 @@
   =/  g  (guest-game id.ga (scot %uv key.ga))
   =/  guest=player  [%link key.ga]
   =/  me  (need (player-color g guest))
+  ?:  ?=(%end -.act.ga)
+    ::  the rules ended a game between two guests. their pages can't be
+    ::  trusted alone, so the result counts once both report it.
+    ::
+    ?^  result.g  `state
+    ?>  =(2 (lent (links g)))
+    =/  claim  (~(get by claims) id.g)
+    ?.  ?&  ?=(^ claim)
+            !=(me color.u.claim)
+            =(outcome.act.ga outcome.u.claim)
+        ==
+      `state(claims (~(put by claims) id.g [me outcome.act.ga]))
+    (put-game (finish g [winner reason]:outcome.act.ga))
   ?>  ?=(~ result.g)
-  =;  new=game
-    =^  car  state  (put-game new)
-    [~[car] state]
+  =;  new=game  (put-game new)
   ?-    -.act.ga
       %move
     =*  move  move.act.ga
@@ -556,12 +567,12 @@
   ::
       %accept-draw
     ?>  ?=(^ draw.g)
-    ?>  =(our.bowl by.u.draw.g)
+    ?>  =(by.u.draw.g (color-player g (other-color me)))
     (finish g %draw %draw-agreed)
   ::
       %decline-draw
     ?>  ?=(^ draw.g)
-    ?>  =(our.bowl by.u.draw.g)
+    ?>  =(by.u.draw.g (color-player g (other-color me)))
     g(draw ~, updated now.bowl)
   ==
 ::  +bind-play: ask Eyre to send us requests for /nichess/play

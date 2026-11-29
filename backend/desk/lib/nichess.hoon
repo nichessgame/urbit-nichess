@@ -31,14 +31,32 @@
   |=  [=game our=ship]
   ^-  player
   ?:(=(our white.game) black.game white.game)
-::  +link: the color and key of the link side, if .game is a link game
+::  +links: the color and key of each link side of .game
 ::
-++  link
+++  links
   |=  =game
-  ^-  (unit [=color key=@uv])
-  ?^  white.game  `[%white key.white.game]
-  ?^  black.game  `[%black key.black.game]
-  ~
+  ^-  (list [=color key=@uv])
+  %+  murn  `(list [color player])`~[[%white white.game] [%black black.game]]
+  |=  [c=color p=player]
+  ?@(p ~ `[c key.p])
+::  +hide-keys: .game as the guest with .key may see it
+::
+::    The other guest's key is 0, so a guest can't play the other side of
+::    a game between two guests.
+::
+++  hide-keys
+  |=  [=game key=@uv]
+  ^-  ^game
+  =/  hide
+    |=  p=player
+    ^-  player
+    ?@  p  p
+    ?:(=(key key.p) p [%link 0v0])
+  %=  game
+    white  (hide white.game)
+    black  (hide black.game)
+    draw   ?~(draw.game ~ `u.draw.game(by (hide by.u.draw.game)))
+  ==
 ::  +moved-since: has .c made a move at or after move number .num?
 ::
 ++  moved-since
@@ -115,8 +133,8 @@
         variant+s+variant.g
         white+(player white.g)
         black+(player black.g)
-        link+(link g)
-        draw+?~(draw.g ~ (draw-offer u.draw.g))
+        links+a+(turn (links g) link)
+        draw+?~(draw.g ~ (draw-offer g u.draw.g))
         result+?~(result.g ~ (result u.result.g))
         started+(time started.g)
         updated+(time updated.g)
@@ -126,19 +144,23 @@
     |=  m=^move
     ^-  json
     a+~[(numb src.m) (numb dst.m)]
-  ::  +link: the link side's color and key, null if not a link game
+  ::  +link: a link side's color and key, 0v0 for a hidden key
   ::
   ++  link
-    |=  g=^game
+    |=  [=color key=@uv]
     ^-  json
-    =/  l  (^link g)
-    ?~  l  ~
-    (pairs color+s+color.u.l key+s+(scot %uv key.u.l) ~)
+    (pairs color+s+color key+s+(scot %uv key) ~)
+  ::  +draw-offer: .color is the side that offered, which tells the
+  ::  guests of a game between two guests apart
   ::
   ++  draw-offer
-    |=  d=^draw-offer
+    |=  [g=^game d=^draw-offer]
     ^-  json
-    (pairs by+(player by.d) moves+(numb moves.d) ~)
+    %-  pairs
+    :~  by+(player by.d)
+        color+s+(need (player-color g by.d))
+        moves+(numb moves.d)
+    ==
   ::
   ++  result
     |=  r=^result
@@ -177,7 +199,7 @@
     %.  jon
     %-  of
     :~  challenge+(ot who+(se %p) variant+variant color+color-choice ~)
-        invite+(ot variant+variant color+color-choice ~)
+        invite+(ot variant+variant color+color-choice guests+guests ~)
         accept+id
         decline+id
         cancel+id
@@ -207,12 +229,14 @@
             offer-draw+ul
             accept-draw+ul
             decline-draw+ul
+            end+outcome
         ==
     ==
   ::
   ++  id  (ot id+so ~)
   ++  variant  (su (perk %nichess-1 ~))
   ++  color-choice  (su (perk %white %black %random ~))
+  ++  guests  (su (perk %one %two ~))
   ::  +outcome: only results the rules decide can come from the frontend
   ::
   ++  outcome

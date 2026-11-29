@@ -81,7 +81,7 @@
 ++  invite
   =/  m  (mare ,~)
   ;<  ~  bind:m  init
-  ;<  *  bind:m  (act %invite %nichess-1 %black)
+  ;<  *  bind:m  (act %invite %nichess-1 %black %one)
   (pure:m ~)
 ::
 ++  from-guest
@@ -91,11 +91,36 @@
   ;<  caz=(list card)  bind:m  (do-poke %nichess-guest !>(ga))
   ;<  ~                bind:m  (set-src ~zod)
   (pure:m caz)
-::  +ex-link-game: an update for our frontend and the guest page
+::  +ex-link-game: updates for our frontend and the guest page
 ::
 ++  ex-link-game
   |=  g=game
-  (ex-fact ~[/updates guest-path] %nichess-update !>(`update`[%game g]))
+  :~  (ex-update %game g)
+      (ex-fact ~[guest-path] %nichess-update !>(`update`[%game g]))
+  ==
+::
+::  games between two guests, .guest plays white
+::
+++  key-2  `@uv`(end [3 16] (shas %nichess-key-2 0))
+++  guest-2  `player`[%link key-2]
+++  guest-path-2  /guest/[id]/(scot %uv key-2)
+++  two-guest-game
+  ^-  game
+  [id %nichess-1 guest guest-2 ~ ~ ~ now now]
+::
+++  invite-two
+  =/  m  (mare ,~)
+  ;<  ~  bind:m  init
+  ;<  *  bind:m  (act %invite %nichess-1 %white %two)
+  (pure:m ~)
+::  +ex-two-guest-game: each guest only gets their own key
+::
+++  ex-two-guest-game
+  |=  g=game
+  :~  (ex-update %game g)
+      (ex-fact ~[guest-path] %nichess-update !>(`update`[%game (hide-keys:nl g key)]))
+      (ex-fact ~[guest-path-2] %nichess-update !>(`update`[%game (hide-keys:nl g key-2)]))
+  ==
 ::
 ::  the guest page over HTTP
 ::
@@ -507,24 +532,24 @@
   %-  eval-mare
   =/  m  (mare ,~)
   ;<  ~                bind:m  init
-  ;<  caz=(list card)  bind:m  (act %invite %nichess-1 %black)
-  ;<  ~  bind:m  (ex-cards caz (ex-link-game link-game) ~)
+  ;<  caz=(list card)  bind:m  (act %invite %nichess-1 %black %one)
+  ;<  ~  bind:m  (ex-cards caz (ex-link-game link-game))
   ;<  ~  bind:m  (game-scry link-game)
   ::  the frontend gets the key to make the link
   ::
   =/  jon  (game:enjs:nl link-game)
   ?>  ?=([%o *] jon)
-  %+  ex-equal  !>((~(got by p.jon) 'link'))
-  !>(`json`(pairs:enjs:format color+s+'white' key+s+(scot %uv key) ~))
+  %+  ex-equal  !>((~(got by p.jon) 'links'))
+  !>(`json`a+~[(pairs:enjs:format color+s+'white' key+s+(scot %uv key) ~)])
 ::
 ++  test-invite-random-color
   %-  eval-mare
   =/  m  (mare ,~)
   ;<  ~                bind:m  init
-  ;<  caz=(list card)  bind:m  (act %invite %nichess-1 %random)
+  ;<  caz=(list card)  bind:m  (act %invite %nichess-1 %random %one)
   ::  eny is 0, so we get white
   ::
-  (ex-cards caz (ex-link-game [id %nichess-1 ~zod guest ~ ~ ~ now now]) ~)
+  (ex-cards caz (ex-link-game [id %nichess-1 ~zod guest ~ ~ ~ now now]))
 ::
 ++  test-guest-watch
   %-  eval-mare
@@ -552,7 +577,7 @@
   ;<  ~                bind:m  invite
   ;<  caz=(list card)  bind:m  (from-guest id key %move 12 28)
   =/  g=game  %*(. link-game moves ~[[12 28]])
-  ;<  ~  bind:m  (ex-cards caz (ex-link-game g) ~)
+  ;<  ~  bind:m  (ex-cards caz (ex-link-game g))
   ::  not the guest's turn
   ::
   ;<  ~                bind:m  (ex-fail (from-guest id key %move 11 27))
@@ -560,7 +585,7 @@
   ::
   ;<  caz=(list card)  bind:m  (act %move id 52 36)
   =.  g  g(moves (snoc moves.g [52 36]))
-  ;<  ~  bind:m  (ex-cards caz (ex-link-game g) ~)
+  ;<  ~  bind:m  (ex-cards caz (ex-link-game g))
   ::  the wrong key, a move off the board, or a ship
   ::
   ;<  ~  bind:m  (ex-fail (from-guest id +(key) %move 11 27))
@@ -580,7 +605,7 @@
   ;<  ~                bind:m  invite
   ;<  caz=(list card)  bind:m  (from-guest id key %resign ~)
   =/  g=game  %*(. link-game result `[%black %resign now])
-  ;<  ~  bind:m  (ex-cards caz (ex-link-game g) ~)
+  ;<  ~  bind:m  (ex-cards caz (ex-link-game g))
   (ex-fail (from-guest id key %move 12 28))
 ::
 ++  test-guest-draw-accepted
@@ -588,20 +613,20 @@
   =/  m  (mare ,~)
   ;<  ~                bind:m  invite
   ;<  caz=(list card)  bind:m  (from-guest id key %offer-draw ~)
-  ;<  ~  bind:m  (ex-cards caz (ex-link-game %*(. link-game draw `[guest 0])) ~)
+  ;<  ~  bind:m  (ex-cards caz (ex-link-game %*(. link-game draw `[guest 0])))
   ;<  ~                bind:m  (ex-fail (from-guest id key %accept-draw ~))
   ;<  caz=(list card)  bind:m  (act %accept-draw id)
   =/  g=game  %*(. link-game result `[%draw %draw-agreed now])
-  (ex-cards caz (ex-link-game g) ~)
+  (ex-cards caz (ex-link-game g))
 ::
 ++  test-guest-declines-our-draw
   %-  eval-mare
   =/  m  (mare ,~)
   ;<  ~                bind:m  invite
   ;<  caz=(list card)  bind:m  (act %offer-draw id)
-  ;<  ~  bind:m  (ex-cards caz (ex-link-game %*(. link-game draw `[~zod 0])) ~)
+  ;<  ~  bind:m  (ex-cards caz (ex-link-game %*(. link-game draw `[~zod 0])))
   ;<  caz=(list card)  bind:m  (from-guest id key %decline-draw ~)
-  ;<  ~  bind:m  (ex-cards caz (ex-link-game link-game) ~)
+  ;<  ~  bind:m  (ex-cards caz (ex-link-game link-game))
   (ex-fail (from-guest id key %accept-draw ~))
 ::
 ::  the guest page
@@ -641,4 +666,104 @@
     (ex-cards caz (ex-arvo /eyre/connect %e %connect [~ /nichess/play] dap) ~)
   ;<  caz=(list card)  bind:m  (do-load agent ~)
   (ex-cards caz (ex-arvo /eyre/connect %e %connect [~ /nichess/play] dap) ~)
+::
+::  games between two guests
+::
+++  test-invite-two-guests
+  %-  eval-mare
+  =/  m  (mare ,~)
+  ;<  ~                bind:m  init
+  ;<  caz=(list card)  bind:m  (act %invite %nichess-1 %white %two)
+  ;<  ~  bind:m  (ex-cards caz (ex-two-guest-game two-guest-game))
+  ::  the white guest doesn't see the black guest's key
+  ::
+  ;<  ~                bind:m  (set-src visitor)
+  ;<  caz=(list card)  bind:m  (do-watch guest-path)
+  =/  hidden=game  %*(. two-guest-game black [%link 0v0])
+  (ex-cards caz (ex-fact ~ %nichess-update !>(`update`[%game hidden])) ~)
+::
+++  test-two-guests-play
+  %-  eval-mare
+  =/  m  (mare ,~)
+  ;<  ~                bind:m  invite-two
+  ;<  caz=(list card)  bind:m  (from-guest id key %move 12 28)
+  =/  g=game  %*(. two-guest-game moves ~[[12 28]])
+  ;<  ~  bind:m  (ex-cards caz (ex-two-guest-game g))
+  ;<  ~                bind:m  (ex-fail (from-guest id key %move 11 27))
+  ;<  caz=(list card)  bind:m  (from-guest id key-2 %move 52 36)
+  =.  g  g(moves (snoc moves.g [52 36]))
+  ;<  ~  bind:m  (ex-cards caz (ex-two-guest-game g))
+  ::  we don't play, so we can't move, resign or offer draws
+  ::
+  ;<  ~  bind:m  (ex-fail (act %move id 11 27))
+  ;<  ~  bind:m  (ex-fail (act %resign id))
+  ;<  ~  bind:m  (ex-fail (act %offer-draw id))
+  (game-scry g)
+::
+++  test-two-guests-draw
+  %-  eval-mare
+  =/  m  (mare ,~)
+  ;<  ~                bind:m  invite-two
+  ;<  caz=(list card)  bind:m  (from-guest id key-2 %offer-draw ~)
+  =/  g=game  %*(. two-guest-game draw `[guest-2 0])
+  ;<  ~  bind:m  (ex-cards caz (ex-two-guest-game g))
+  ::  not by the guest who offered it, or by us
+  ::
+  ;<  ~                bind:m  (ex-fail (from-guest id key-2 %accept-draw ~))
+  ;<  ~                bind:m  (ex-fail (act %accept-draw id))
+  ;<  caz=(list card)  bind:m  (from-guest id key %accept-draw ~)
+  (ex-cards caz (ex-two-guest-game g(draw ~, result `[%draw %draw-agreed now])))
+::
+++  test-two-guests-agree-on-result
+  %-  eval-mare
+  =/  m  (mare ,~)
+  ;<  ~                bind:m  invite-two
+  ;<  caz=(list card)  bind:m  (from-guest id key %end %white %game-over)
+  ;<  ~                bind:m  (ex-cards caz ~)
+  ;<  ~                bind:m  (game-scry two-guest-game)
+  ::  the same guest again doesn't count
+  ::
+  ;<  caz=(list card)  bind:m  (from-guest id key %end %white %game-over)
+  ;<  ~                bind:m  (ex-cards caz ~)
+  ;<  caz=(list card)  bind:m  (from-guest id key-2 %end %white %game-over)
+  =/  g=game  %*(. two-guest-game result `[%white %game-over now])
+  ;<  ~  bind:m  (ex-cards caz (ex-two-guest-game g))
+  ::  a late report changes nothing
+  ::
+  ;<  caz=(list card)  bind:m  (from-guest id key %end %black %illegal-move)
+  ;<  ~                bind:m  (ex-cards caz ~)
+  (game-scry g)
+::
+++  test-two-guests-disagree-on-result
+  %-  eval-mare
+  =/  m  (mare ,~)
+  ;<  ~                bind:m  invite-two
+  ;<  *                bind:m  (from-guest id key %end %white %game-over)
+  ;<  caz=(list card)  bind:m  (from-guest id key-2 %end %black %game-over)
+  ;<  ~                bind:m  (ex-cards caz ~)
+  ;<  ~                bind:m  (game-scry two-guest-game)
+  ::  our frontend's report decides it
+  ::
+  ;<  caz=(list card)  bind:m  (act %end id %white %game-over)
+  =/  g=game  %*(. two-guest-game result `[%white %game-over now])
+  (ex-cards caz (ex-two-guest-game g))
+::
+++  test-one-guest-cant-report-results
+  %-  eval-mare
+  =/  m  (mare ,~)
+  ;<  ~  bind:m  invite
+  (ex-fail (from-guest id key %end %white %game-over))
+::
+++  test-load-state-1
+  %-  eval-mare
+  =/  m  (mare ,~)
+  ;<  ~  bind:m  init
+  =/  state-1
+    :*  %1
+        `(map game-id game)`(malt ~[[id link-game]])
+        `(map game-id challenge)`~
+        `(map game-id challenge)`~
+    ==
+  ;<  *  bind:m  (do-load agent `!>(state-1))
+  (game-scry link-game)
 --

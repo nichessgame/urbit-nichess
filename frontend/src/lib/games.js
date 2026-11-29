@@ -27,16 +27,18 @@ export function opponentOf(game, ship) {
   return game.white === ship ? game.black : game.white
 }
 
-// The name to show for a player: a ship, or null for the guest of a link game
+// The name to show for a player: a ship, or null for the guest of a link game.
+// Ships are always shown in full, so they can be copied to challenge them.
 export function playerName(player) {
-  return player ? cite(player) : 'Guest'
+  return player || 'Guest'
 }
 
-// The link that lets a guest play a link game. The agent serves the guest
-// page at /nichess/play, and the game id and key are in the fragment so
-// they aren't sent to the ship (or any proxy in front of it) in requests.
-export function guestLink(game) {
-  return `${window.location.origin}/nichess/play#${game.id}/${game.link.key}`
+// The link that lets a guest play one side of a link game, see game.links.
+// The agent serves the guest page at /nichess/play, and the game id and key
+// are in the fragment so they aren't sent to the ship (or any proxy in front
+// of it) in requests.
+export function guestLink(game, link) {
+  return `${window.location.origin}/nichess/play#${game.id}/${link.key}`
 }
 
 export function isMyTurn(game, ship) {
@@ -64,20 +66,6 @@ export function reasonText(result) {
     case 'illegal-move': return `Illegal move by ${loser.toLowerCase()}`
     default: return result.winner === 'draw' ? 'Draw' : `${capitalize(result.winner)} won`
   }
-}
-
-/**
- * A short form of a ship name. Comets (and moons) have long names that
- * don't fit in lists, so like other Urbit apps we show
- * ~sampel_palnet for ~sampel-...-palnet. Use the full name in a title.
- */
-export function cite(ship) {
-  if (!ship) return ''
-  const name = ship.replace(/^~/, '')
-  const parts = name.split(/-+/)
-  // Comets have 8 syllable pairs
-  if (parts.length >= 8) return `~${parts[0]}_${parts[parts.length - 1]}`
-  return `~${name}`
 }
 
 // Accepts "~sampel-palnet" or "sampel-palnet", returns "~sampel-palnet" or

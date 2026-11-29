@@ -1,6 +1,6 @@
 <template>
   <v-container max-width="var(--board-column-width)" class="pa-0 board-column">
-    <!-- Always rendered at a fixed height, so the status doesn't move the board -->
+    <!-- Always rendered at a fixed height, so the result doesn't move the board -->
     <div class="game-result-slot" aria-live="polite">
       <span>{{ statusText }}</span>
     </div>
@@ -73,7 +73,7 @@
               :disabled="busy || !!game.draw"
               @click="confirming = 'draw'"
             >
-              <v-icon icon="$mdiHandshake" />
+              <v-icon icon="$mdiFractionOneHalf" />
             </v-btn>
           </template>
         </template>
@@ -163,7 +163,7 @@
 
     <!-- A draw offer from the opponent -->
     <div v-if="drawOfferedToMe" class="draw-offer mt-3" role="alert">
-      <v-icon icon="$mdiHandshake" class="draw-offer-icon" />
+      <v-icon icon="$mdiFractionOneHalf" class="draw-offer-icon" />
       <span class="draw-offer-text">{{ playerName(opponent) }} offered a draw</span>
       <div class="draw-offer-actions">
         <v-btn class="site-button-secondary" variant="flat" size="small" :disabled="busy" @click="answerDraw(true)">
@@ -175,32 +175,39 @@
       </div>
     </div>
 
-    <!-- The guest's link, while a link game is on -->
-    <div v-if="link" class="guest-link mt-3">
+    <!-- The guests' links, while a link game is on -->
+    <div v-if="links.length > 0" class="guest-link mt-3">
       <div class="guest-link-text">
-        Send this link to the friend you're playing. Anyone who opens it can play
-        {{ game.link.color }}, without being on Urbit.
+        <template v-if="links.length === 1">
+          Send this link to the friend you're playing. Anyone who opens it can play
+          {{ links[0].color }}, without being on Urbit.
+        </template>
+        <template v-else>
+          Send each link to one of the players. Anyone who opens a link can play
+          that color, without being on Urbit. You can watch the game here.
+        </template>
         <template v-if="localAddress">
-          Your ship is open at a local address, so the link only works for others
+          Your ship is open at a local address, so the links only work for others
           if you replace it with an address they can reach.
         </template>
       </div>
-      <div class="guest-link-row">
+      <div v-for="l in links" :key="l.color" class="guest-link-row">
+        <span v-if="links.length > 1" class="guest-link-color">{{ l.color }}</span>
         <input
           class="guest-link-input"
-          :value="link"
+          :value="l.url"
           readonly
-          aria-label="Game link"
+          :aria-label="`Link for ${l.color}`"
           @focus="$event.target.select()"
         />
         <v-btn
           class="site-button-secondary"
           variant="flat"
           size="small"
-          :prepend-icon="linkCopied ? '$mdiCheckCircle' : '$mdiContentCopy'"
-          @click="copyLink"
+          :prepend-icon="linkCopied === l.color ? '$mdiCheckCircle' : '$mdiContentCopy'"
+          @click="copyLink(l)"
         >
-          {{ linkCopied ? 'Copied' : 'Copy' }}
+          {{ linkCopied === l.color ? 'Copied' : 'Copy' }}
         </v-btn>
       </div>
     </div>
@@ -226,16 +233,19 @@
         <div v-if="game" class="players-row mb-3">
           <span class="player">
             <span class="player-label">White</span>
-            <span class="player-name" :title="game.white || 'Whoever has the game link'">{{ playerName(game.white) }}</span>
+            <span class="player-name" :title="game.white ? null : 'Whoever has the game link'">{{ playerName(game.white) }}</span>
           </span>
           <span class="player">
             <span class="player-label">Black</span>
-            <span class="player-name" :title="game.black || 'Whoever has the game link'">{{ playerName(game.black) }}</span>
+            <span class="player-name" :title="game.black ? null : 'Whoever has the game link'">{{ playerName(game.black) }}</span>
           </span>
+        </div>
+
+        <!-- As on the analysis and game viewer pages -->
+        <div v-if="moveHistory.length > 0" class="history-header">
           <v-btn
-            v-if="moveHistory.length > 0"
             @click="copyMoveHistory"
-            class="site-button-secondary copy-button"
+            class="site-button-secondary"
             variant="flat"
             size="small"
             prepend-icon="$mdiContentCopy"
@@ -306,7 +316,7 @@ import 'vue3-nichessboard/style.css'
 import { useAppStore } from '@/stores/app'
 import { useUrbitStore } from '@/stores/urbit'
 import { isVariantSupported } from '@/lib/variants'
-import { colorOf, formatMoves, guestLink, isMyTurn, opponentOf, playerName, reasonText, scoreText } from '@/lib/games'
+import { colorOf, formatMoves, guestLink, opponentOf, playerName, reasonText, scoreText } from '@/lib/games'
 import { useBoardDisplaySettings } from '@/composables/useBoardDisplaySettings'
 import { useGameBoard } from '@/composables/useGameBoard'
 import { useTitle } from '@/composables/useTitle'
@@ -341,7 +351,7 @@ const game = computed(() => urbit.games[props.gameId] ?? null)
 const loadState = ref('loading') // 'loading', 'loaded' or 'missing'
 const myColor = computed(() => game.value ? colorOf(game.value, urbit.ship) : null)
 const opponent = computed(() => game.value ? opponentOf(game.value, urbit.ship) : '')
-const drawOfferedToMe = computed(() => game.value && !game.value.result && game.value.draw && game.value.draw.by !== urbit.ship)
+const drawOfferedToMe = computed(() => myColor.value && !game.value.result && game.value.draw && game.value.draw.by !== urbit.ship)
 const drawOfferedByMe = computed(() => game.value && game.value.draw?.by === urbit.ship)
 const incomingCount = computed(() => urbit.incoming.filter(c => !c.accepting).length)
 const finishedGames = computed(() => urbit.gameList.filter(g => g.result))
@@ -350,7 +360,8 @@ const confirming = ref(null)
 const busy = ref(false)
 const actionError = ref('')
 const copyMessage = ref({ text: '', type: 'info', show: false })
-const linkCopied = ref(false)
+// The color of the link that was just copied
+const linkCopied = ref(null)
 const activeTab = ref(props.gameId ? 'moves' : 'challenges')
 
 const {
@@ -379,8 +390,11 @@ const {
   },
 })
 
-// The link of a link game, for the guest while the game is on
-const link = computed(() => game.value?.link && !game.value.result ? guestLink(game.value) : '')
+// The links of a link game, for the guests while the game is on
+const links = computed(() => {
+  if (!game.value?.links || game.value.result) return []
+  return game.value.links.map(l => ({ color: l.color, url: guestLink(game.value, l) }))
+})
 // The link only works for others if they can reach the ship at this address
 const localAddress = computed(() => /^(localhost|127\.|\[::1\])/.test(window.location.hostname))
 
@@ -390,9 +404,9 @@ const statusText = computed(() => {
   if (loadState.value === 'missing') return 'Game not found'
   if (game.value && !isVariantSupported(game.value.variant)) return 'Update Nichess to see this game'
   if (!supported.value) return ''
+  // Only the result, not whose move it is
   if (game.value.result) return `${scoreText(game.value.result)}  ·  ${reasonText(game.value.result)}`
-  if (!myColor.value) return ''
-  return isMyTurn(game.value, urbit.ship) ? 'Your move' : `${playerName(opponent.value)} to move`
+  return ''
 })
 
 
@@ -401,7 +415,7 @@ watch(
   async ([status, gameId]) => {
     confirming.value = null
     actionError.value = ''
-    linkCopied.value = false
+    linkCopied.value = null
     if (status !== 'connected') return
     if (!gameId) {
       // Show the latest active game, if there is one
@@ -484,11 +498,11 @@ function newGame() {
   challengeForm.value?.start(opponent.value)
 }
 
-async function copyLink() {
+async function copyLink(l) {
   try {
-    await navigator.clipboard.writeText(link.value)
-    linkCopied.value = true
-    setTimeout(() => { linkCopied.value = false }, 3000)
+    await navigator.clipboard.writeText(l.url)
+    linkCopied.value = l.color
+    setTimeout(() => { if (linkCopied.value === l.color) linkCopied.value = null }, 3000)
   } catch (err) {
     actionError.value = 'Unable to copy the link, select it and copy it instead.'
   }
@@ -596,6 +610,8 @@ async function copyMoveHistory() {
   color: var(--site-text-strong);
   font-size: 14px;
   font-weight: 700;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .draw-offer-actions {
@@ -622,6 +638,15 @@ async function copyMoveHistory() {
   align-items: center;
   display: flex;
   gap: 8px;
+}
+
+.guest-link-color {
+  color: var(--site-text-subtle);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  min-width: 44px;
+  text-transform: uppercase;
 }
 
 .guest-link-input {
@@ -753,6 +778,7 @@ async function copyMoveHistory() {
   display: flex;
   align-items: baseline;
   gap: 8px;
+  min-width: 0;
 }
 
 .player-label {
@@ -765,10 +791,15 @@ async function copyMoveHistory() {
   font-family: var(--site-font-mono);
   font-size: 14px;
   font-weight: bold;
+  /* Comet names are long */
+  overflow-wrap: anywhere;
 }
 
-.copy-button {
-  margin-left: auto;
+.history-header {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin-bottom: 8px;
 }
 
 .move-history-view {

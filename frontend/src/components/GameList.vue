@@ -14,7 +14,10 @@
       >
         <div class="saved-game-info">
           <span class="saved-game-number">{{ index + 1 }}.</span>
-          <span class="saved-game-color" :title="opponentOf(game, urbit.ship) || 'Whoever has the game link'">
+          <span v-if="!colorOf(game, urbit.ship)" class="saved-game-color">
+            {{ playerName(game.white) }} vs {{ playerName(game.black) }}
+          </span>
+          <span v-else class="saved-game-color" :title="opponentOf(game, urbit.ship) ? null : 'Whoever has the game link'">
             {{ colorOf(game, urbit.ship) === 'black' ? 'B' : 'W' }} {{ playerName(opponentOf(game, urbit.ship)) }}
           </span>
           <span v-if="SHOW_VARIANTS" class="saved-game-moves">{{ variantLabel(game) }}</span>
@@ -124,6 +127,8 @@ function variantLabel(game) {
   font-weight: bold;
   font-size: 14px;
   font-family: var(--site-font-mono);
+  /* Comet names are long */
+  overflow-wrap: anywhere;
 }
 
 .saved-game-moves {

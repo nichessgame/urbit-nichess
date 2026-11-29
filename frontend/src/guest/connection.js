@@ -13,9 +13,9 @@ const APP = 'nichess'
  * and after every change. Calls onMissing if the agent refuses, i.e. there's
  * no such game or the key is wrong.
  *
- * Resolves to { host, act }: the host's ship, and act(action) which sends a
- * $guest-action's action (e.g. { move: { src, dst } } or { resign: null })
- * and resolves once the agent accepts it.
+ * Resolves to { act }: act(action) sends a $guest-action's action (e.g.
+ * { move: { src, dst } } or { resign: null }) and resolves once the agent
+ * accepts it.
  */
 export async function connectGuest({ id, key, onGame, onMissing }) {
   const api = new Urbit('')
@@ -52,7 +52,7 @@ export async function connectGuest({ id, key, onGame, onMissing }) {
     })
   }
 
-  return { host: `~${api.ship}`, act }
+  return { act }
 }
 
 // The game id and key from the link's fragment, see guestLink in lib/games.js

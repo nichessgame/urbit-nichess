@@ -56,16 +56,19 @@ the opponent's resignation.
 
 ## Link games
 
-A player can also play someone who isn't on Urbit. `{"invite": {"variant":
-"nichess-1", "color": "random"}}` starts a game right away, where the other
-side is played by whoever has the game's link:
+A player can also play someone who isn't on Urbit, or host a game between two
+people who aren't. `{"invite": {"variant": "nichess-1", "color": "random",
+"guests": "one"}}` starts a game right away where we play `color` and the other
+side is played by whoever has the game's link. With `"guests": "two"`, each side
+gets its own link and we only watch. A link looks like this:
 
 ```
 https://<ship's address>/nichess/play#<game id>/<key>
 ```
 
-The key is a random 128-bit secret made for the game, and it's the only thing
-the agent checks: anyone with the link can play that side. The game id and key
+The key is a random 128-bit secret made for that side, and it's the only thing
+the agent checks: anyone with the link can play that side. Each guest page only
+gets its own key; in a game between two guests the other key is `0v0`. The game id and key
 are in the fragment, which browsers don't send, so they don't end up in the
 logs of the ship or of a proxy in front of it (e.g. Tlon's hosting).
 
@@ -77,10 +80,13 @@ like the ship's own frontend does: it subscribes to `/guest/<id>/<key>` and
 pokes `%nichess-guest`. Both fail unless the key matches. Guests can't scry,
 and every other poke and subscription still only accepts our own ship.
 
-The guest page can't end the game with a result decided by the rules. The
-host's frontend does that, as for other games, so the result is recorded once
-the host opens Nichess. The guest page shows the end of the game right away by
-replaying the moves itself.
+Results decided by the rules are reported by our frontend, as for other games.
+In a game against one guest, the guest page can't report them, so the result is
+recorded once we open Nichess. In a game between two guests, both guest pages
+report them too, and the agent records a result once both report the same one.
+A single page can't be trusted, since it could claim a result the moves don't
+support, but an honest page always agrees with the rules. Guest pages show the
+end of the game right away either way, by replaying the moves.
 
 For the link to work for others, the ship has to be reachable at a public
 address, as hosted ships are (e.g. `https://sampel-palnet.tlon.network`). The
@@ -91,9 +97,10 @@ frontend makes the link from the address it's open at.
 - Pokes with mark `%nichess-action` (JSON): `challenge`, `invite`, `accept`,
   `decline`, `cancel`, `move`, `resign`, `offer-draw`, `accept-draw`,
   `decline-draw` and `end`. See `+dejs` in `lib/nichess.hoon` for the JSON.
-- In games, `white` and `black` are ships, or `null` for the link side of a link
-  game, and `link` is `{"color": ..., "key": ...}` in link games and `null`
-  otherwise. A draw offer's `by` is `null` if the guest made it.
+- In games, `white` and `black` are ships, or `null` for the link sides of a
+  link game, and `links` lists `{"color": ..., "key": ...}` for each link side.
+  A draw offer's `by` is `null` if a guest made it, and its `color` is the side
+  that made it.
 - Subscription on `/updates`: `{"type": "game", "game": {...}}` after any change
   to a game, `{"type": "challenge", ...}` and `{"type": "challenge-gone", ...}`.
 - Scries: `/games` (all games without moves), `/game/<id>` (one game with
@@ -109,7 +116,8 @@ nothing needs to be migrated. A ship that doesn't know a variant rejects
 challenges for it, and the challenger is told the challenge failed.
 
 The agent's state is versioned for later changes to its shape. `state-1` added
-link games, and games from `state-0` are kept as they are.
+link games and `state-2` the results guests report, and games from older states
+are kept as they are.
 
 ## Development
 

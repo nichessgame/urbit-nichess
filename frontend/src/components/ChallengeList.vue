@@ -6,7 +6,7 @@
       <div v-else class="challenge-list">
         <div v-for="challenge in incoming" :key="challenge.id" class="challenge-item">
           <div class="challenge-info">
-            <span class="challenge-ship" :title="challenge.challenger">{{ cite(challenge.challenger) }}</span>
+            <span class="challenge-ship">{{ challenge.challenger }}</span>
             <span class="challenge-detail">
               you play {{ otherColor(challenge.color) }}<template v-if="SHOW_VARIANTS">, {{ variantLabel(challenge) }}</template>
             </span>
@@ -47,7 +47,7 @@
       <div v-else class="challenge-list">
         <div v-for="challenge in outgoing" :key="challenge.id" class="challenge-item">
           <div class="challenge-info">
-            <span class="challenge-ship" :title="challenge.challenged">{{ cite(challenge.challenged) }}</span>
+            <span class="challenge-ship">{{ challenge.challenged }}</span>
             <span class="challenge-detail">
               you play {{ challenge.color }}<template v-if="SHOW_VARIANTS">, {{ variantLabel(challenge) }}</template>
             </span>
@@ -75,7 +75,7 @@
 <script setup>
 import { computed, reactive, ref } from 'vue'
 import { useUrbitStore } from '@/stores/urbit'
-import { cite, otherColor } from '@/lib/games'
+import { otherColor } from '@/lib/games'
 import { SHOW_VARIANTS, getVariant, isVariantSupported } from '@/lib/variants'
 
 const urbit = useUrbitStore()
@@ -155,6 +155,8 @@ async function run(id, action) {
   font-family: var(--site-font-mono);
   font-size: 14px;
   font-weight: 700;
+  /* Comet names are long */
+  overflow-wrap: anywhere;
 }
 
 .challenge-detail,

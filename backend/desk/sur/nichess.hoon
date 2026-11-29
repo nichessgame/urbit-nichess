@@ -77,11 +77,13 @@
 +$  color-choice  ?(%white %black %random)
 ::  $action: frontend to own agent (mark %nichess-action)
 ::
-::    %invite starts a link game against whoever has its link.
+::    %invite starts a link game. With %one guest, we play .color against
+::    whoever has the link. With %two, each side has its own link and we
+::    don't play, .color is ignored.
 ::
 +$  action
   $%  [%challenge who=ship =variant color=color-choice]
-      [%invite =variant color=color-choice]
+      [%invite =variant color=color-choice guests=?(%one %two)]
       [%accept id=game-id]
       [%decline id=game-id]
       [%cancel id=game-id]
@@ -96,8 +98,9 @@
 ::
 ::    Sent from the guest page at /nichess/play by anyone, usually through
 ::    an Eyre guest session. Only .key decides whether it's accepted, not
-::    the sender. Like the other player's frontend, the guest page can't
-::    end the game with a result decided by the rules, our frontend does.
+::    the sender. A guest page's %end, a result decided by the rules, only
+::    counts in games between two guests once both guests report it. Our
+::    frontend reports results too, as for other games.
 ::
 +$  guest-action
   $:  id=game-id
@@ -108,6 +111,7 @@
           [%offer-draw ~]
           [%accept-draw ~]
           [%decline-draw ~]
+          [%end =outcome]
       ==
   ==
 ::  $peer: agent to agent across ships (mark %nichess-peer)

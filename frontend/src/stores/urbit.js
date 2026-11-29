@@ -2,7 +2,7 @@
 import { defineStore } from 'pinia'
 import Urbit from '@urbit/http-api'
 import { checkMoves } from '@/lib/referee'
-import { cite, colorOf, opponentOf, playerName } from '@/lib/games'
+import { colorOf, opponentOf, playerName } from '@/lib/games'
 
 // Games and challenges, kept on the ship by the %nichess agent. The agent
 // only passes messages between ships, so this store is also where finished
@@ -138,7 +138,7 @@ export const useUrbitStore = defineStore('urbit', {
           const isNew = !this[list].some(c => c.id === challenge.id)
           this[list] = [...this[list].filter(c => c.id !== challenge.id), challenge]
           if (isNew && list === 'incoming') {
-            this.notify(`${cite(challenge.challenger)} challenged you`, null, 'challenge')
+            this.notify(`${challenge.challenger} challenged you`, null, 'challenge')
           }
           break
         }
@@ -147,7 +147,7 @@ export const useUrbitStore = defineStore('urbit', {
           this.incoming = this.incoming.filter(c => c.id !== update.id)
           this.outgoing = this.outgoing.filter(c => c.id !== update.id)
           if (challenge?.challenger === this.ship) {
-            const who = cite(challenge.challenged)
+            const who = challenge.challenged
             if (update.why === 'declined') this.notify(`${who} declined your challenge`)
             if (update.why === 'failed') this.notify(`Unable to challenge ${who}, they may not have Nichess installed`)
           }
@@ -158,13 +158,15 @@ export const useUrbitStore = defineStore('urbit', {
     noticeGameChange(before, game) {
       const opponent = playerName(opponentOf(game, this.ship))
       if (!before) {
-        if (game.link && this.awaitingInvite) {
+        if (game.links.length > 0 && this.awaitingInvite) {
           this.awaitingInvite = false
           this.awaitingGame = game.id
         }
         this.notify(`Game against ${opponent} started`, game.id, 'start')
         return
       }
+      // A game between two guests, which we only watch
+      if (!colorOf(game, this.ship)) return
       if (game.result && !before.result && game.result.reason !== 'game-over') {
         this.notify(`Game against ${opponent} ended`, game.id)
       } else if (game.draw && !before.draw && game.draw.by !== this.ship) {
@@ -192,10 +194,11 @@ export const useUrbitStore = defineStore('urbit', {
     challenge(who, variant, color) {
       return this.poke({ challenge: { who, variant, color } })
     },
-    async invite(variant, color) {
+    // A link game. With 'one' guest we play color, with 'two' we only watch.
+    async invite(variant, color, guests) {
       this.awaitingInvite = true
       try {
-        await this.poke({ invite: { variant, color } })
+        await this.poke({ invite: { variant, color, guests } })
       } catch (error) {
         this.awaitingInvite = false
         throw error
