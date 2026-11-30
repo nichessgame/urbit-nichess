@@ -59,7 +59,7 @@
 
     <!-- A link game, for friends who aren't on Urbit -->
     <div class="invite-section">
-      <div class="invite-text">Friends not on Urbit? Play with links instead.</div>
+      <div class="invite-text">Friends not on Urbit? Send them a link instead.</div>
       <div class="option-row" role="radiogroup" aria-label="Guests">
         <span class="option-label">Guests</span>
         <button

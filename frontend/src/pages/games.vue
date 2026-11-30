@@ -179,12 +179,12 @@
     <div v-if="links.length > 0" class="guest-link mt-3">
       <div class="guest-link-text">
         <template v-if="links.length === 1">
-          Send this link to the friend you're playing. Anyone who opens it can play
-          {{ links[0].color }}, without being on Urbit.
+          Send this link to the friend you're playing. Anyone who opens it can move the
+          {{ links[0].color }} pieces.
         </template>
         <template v-else>
           Send each link to one of the players. Anyone who opens a link can play
-          that color, without being on Urbit. You can watch the game here.
+          that color. You can watch the game here.
         </template>
         <template v-if="localAddress">
           Your ship is open at a local address, so the links only work for others
