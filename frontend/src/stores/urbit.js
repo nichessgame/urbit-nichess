@@ -2,7 +2,6 @@
 import { defineStore } from 'pinia'
 import Urbit from '@urbit/http-api'
 import { checkMoves } from '@/lib/referee'
-import { colorOf, opponentOf, playerName } from '@/lib/games'
 
 // Games and challenges, kept on the ship by the %nichess agent. The agent
 // only passes messages between ships, so this store is also where finished
@@ -28,10 +27,10 @@ export const useUrbitStore = defineStore('urbit', {
     // Challenges sent to us and by us
     incoming: [],
     outgoing: [],
-    // The last thing that happened, shown as a notification
-    notice: null,
     // A challenge we accepted, its game opens when it starts
     awaitingGame: null,
+    // A game that just started and should be opened
+    gameToOpen: null,
     // We started a link game, it opens when the agent tells us about it
     awaitingInvite: false,
   }),
@@ -127,57 +126,34 @@ export const useUrbitStore = defineStore('urbit', {
     handleUpdate(update) {
       switch (update.type) {
         case 'game': {
-          const before = this.games[update.game.id]
+          const isNew = !this.games[update.game.id]
           this.putGame(update.game)
-          this.noticeGameChange(before, update.game)
+          if (isNew) this.gameStarted(update.game)
           break
         }
         case 'challenge': {
           const { challenge } = update
           const list = challenge.challenger === this.ship ? 'outgoing' : 'incoming'
-          const isNew = !this[list].some(c => c.id === challenge.id)
           this[list] = [...this[list].filter(c => c.id !== challenge.id), challenge]
-          if (isNew && list === 'incoming') {
-            this.notify(`${challenge.challenger} challenged you`, null, 'challenge')
-          }
           break
         }
         case 'challenge-gone': {
-          const challenge = [...this.incoming, ...this.outgoing].find(c => c.id === update.id)
           this.incoming = this.incoming.filter(c => c.id !== update.id)
           this.outgoing = this.outgoing.filter(c => c.id !== update.id)
-          if (challenge?.challenger === this.ship) {
-            const who = challenge.challenged
-            if (update.why === 'declined') this.notify(`${who} declined your challenge`)
-            if (update.why === 'failed') this.notify(`Unable to challenge ${who}, they may not have Nichess installed`)
-          }
           break
         }
       }
     },
-    noticeGameChange(before, game) {
-      const opponent = playerName(opponentOf(game, this.ship))
-      if (!before) {
-        if (game.links.length > 0 && this.awaitingInvite) {
-          this.awaitingInvite = false
-          this.awaitingGame = game.id
-        }
-        this.notify(`Game against ${opponent} started`, game.id, 'start')
-        return
+    // Open a game we accepted or started a link for
+    gameStarted(game) {
+      if (game.links.length > 0 && this.awaitingInvite) {
+        this.awaitingInvite = false
+        this.awaitingGame = game.id
       }
-      // A game between two guests, which we only watch
-      if (!colorOf(game, this.ship)) return
-      if (game.result && !before.result && game.result.reason !== 'game-over') {
-        this.notify(`Game against ${opponent} ended`, game.id)
-      } else if (game.draw && !before.draw && game.draw.by !== this.ship) {
-        this.notify(`${opponent} offered a draw`, game.id)
-      } else if (game.moves && game.moveCount > (before.moveCount || 0)) {
-        const mover = (game.moveCount - 1) % 2 === 0 ? 'white' : 'black'
-        if (mover !== colorOf(game, this.ship)) this.notify(`${opponent} moved`, game.id, 'move')
+      if (this.awaitingGame === game.id) {
+        this.awaitingGame = null
+        this.gameToOpen = game.id
       }
-    },
-    notify(text, gameId = null, kind = 'info') {
-      this.notice = { text, gameId, kind, at: Date.now() }
     },
     // Resolves once the agent accepts the action, rejects if it crashes
     poke(json) {

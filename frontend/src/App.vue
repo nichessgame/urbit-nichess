@@ -86,51 +86,19 @@
     </div>
 
     <router-view />
-
-    <v-snackbar
-      v-model="showNotice"
-      class="site-snackbar"
-      location="bottom"
-      :timeout="5000"
-    >
-      {{ notice?.text }}
-      <template #actions>
-        <v-btn
-          v-if="notice?.gameId"
-          class="snackbar-action"
-          variant="text"
-          @click="openNoticeGame"
-        >
-          Open
-        </v-btn>
-        <v-btn
-          v-else-if="notice?.kind === 'challenge'"
-          class="snackbar-action"
-          variant="text"
-          to="/games"
-          @click="showNotice = false"
-        >
-          View
-        </v-btn>
-      </template>
-    </v-snackbar>
   </v-app>
 </template>
 
 <script setup>
 import { computed, ref, watch, onBeforeUnmount, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { useUrbitStore } from '@/stores/urbit'
 import { isMyTurn } from '@/lib/games'
 
 const drawer = ref(false)
 const isAtTop = ref(true)
 const urbit = useUrbitStore()
-const route = useRoute()
 const router = useRouter()
-
-const notice = ref(null)
-const showNotice = ref(false)
 
 // Challenges waiting for an answer and games waiting for our move
 const pendingCount = computed(() => {
@@ -138,25 +106,12 @@ const pendingCount = computed(() => {
     urbit.activeGames.filter(game => isMyTurn(game, urbit.ship)).length
 })
 
-watch(() => urbit.notice, (next) => {
-  if (!next) return
-  const viewingGame = route.name === 'games' && route.params.gameId === next.gameId
-  // A game we accepted opens by itself
-  if (next.kind === 'start' && urbit.awaitingGame === next.gameId) {
-    urbit.awaitingGame = null
-    router.push({ name: 'games', params: { gameId: next.gameId } })
-    return
-  }
-  // The game page already shows what happens in its game
-  if (viewingGame) return
-  notice.value = next
-  showNotice.value = true
+// A game we accepted opens by itself
+watch(() => urbit.gameToOpen, (gameId) => {
+  if (!gameId) return
+  urbit.gameToOpen = null
+  router.push({ name: 'games', params: { gameId } })
 })
-
-function openNoticeGame() {
-  showNotice.value = false
-  router.push({ name: 'games', params: { gameId: notice.value.gameId } })
-}
 
 function updateScrollState() {
   isAtTop.value = window.scrollY <= 0
@@ -329,20 +284,6 @@ onBeforeUnmount(() => {
   margin: 72px auto 0;
   padding: 10px 14px;
   width: min(100% - 32px, 940px);
-}
-
-.site-snackbar :deep(.v-snackbar__wrapper) {
-  background: #1a1c21;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
-  color: var(--site-text-strong);
-}
-
-.snackbar-action.v-btn {
-  color: var(--site-gold);
-  font-weight: 700;
-  letter-spacing: 0;
-  text-transform: none;
 }
 
 @media (max-width: 599px) {
