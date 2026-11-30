@@ -210,6 +210,44 @@
           {{ linkCopied === l.color ? 'Copied' : 'Copy' }}
         </v-btn>
       </div>
+
+      <div v-if="confirming === 'end-guest-game'" class="guest-link-text">
+        Both players will lose the ability to move. The game will be saved without a score.
+      </div>
+
+      <div class="guest-link-row">
+        <template v-if="confirming === 'end-guest-game'">
+          <v-btn
+            aria-label="Confirm ending the guest game"
+            class="board-action-button"
+            :disabled="busy"
+            variant="flat"
+            @click="runAction(urbit.endGuestGame, 'Unable to end the guest game.')"
+          >
+            <v-icon icon="$mdiCheckCircle" color="success" />
+          </v-btn>
+
+          <v-btn
+            aria-label="Cancel ending the guest game"
+            class="board-action-button"
+            variant="flat"
+            @click="confirming = null"
+          >
+            <v-icon icon="$mdiClose" color="error" />
+          </v-btn>
+        </template>
+
+        <v-btn
+          v-else
+          class="site-button-secondary"
+          :disabled="busy"
+          size="small"
+          variant="flat"
+          @click="confirming = 'end-guest-game'"
+        >
+          End guest game
+        </v-btn>
+      </div>
     </div>
 
     <div v-if="actionError" class="action-error mt-3" role="alert">
@@ -316,7 +354,7 @@ import 'vue3-nichessboard/style.css'
 import { useAppStore } from '@/stores/app'
 import { useUrbitStore } from '@/stores/urbit'
 import { isVariantSupported } from '@/lib/variants'
-import { colorOf, formatMoves, guestLink, opponentOf, playerName, reasonText, scoreText } from '@/lib/games'
+import { colorOf, formatMoves, guestLink, opponentOf, playerName, resultText } from '@/lib/games'
 import { useBoardDisplaySettings } from '@/composables/useBoardDisplaySettings'
 import { useGameBoard } from '@/composables/useGameBoard'
 import { useTitle } from '@/composables/useTitle'
@@ -404,9 +442,7 @@ const statusText = computed(() => {
   if (loadState.value === 'missing') return 'Game not found'
   if (game.value && !isVariantSupported(game.value.variant)) return 'Update Nichess to see this game'
   if (!supported.value) return ''
-  // Only the result, not whose move it is
-  if (game.value.result) return `${scoreText(game.value.result)}  ·  ${reasonText(game.value.result)}`
-  return ''
+  return resultText(game.value.result)
 })
 
 

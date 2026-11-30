@@ -196,6 +196,9 @@ export const useUrbitStore = defineStore('urbit', {
     resign(id) {
       return this.poke({ resign: { id } })
     },
+    endGuestGame(id) {
+      return this.poke({ 'end-guest-game': { id } })
+    },
     offerDraw(id) {
       return this.poke({ 'offer-draw': { id } })
     },

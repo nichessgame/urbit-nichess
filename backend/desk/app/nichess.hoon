@@ -257,7 +257,7 @@
 ::  +finish: end .game with .result
 ::
 ++  finish
-  |=  [=game =winner =reason]
+  |=  [=game winner=?(%none winner) reason=?(%host-ended reason)]
   ^-  ^game
   game(result `[winner reason now.bowl], draw ~, updated now.bowl)
 ::  +add-move: append .move to .game
@@ -363,6 +363,12 @@
     =^  caz  state  (put-game (finish g (other-color me) %resign))
     :_  state
     (weld (tell g [%resign id.act]) caz)
+  ::
+      %end-guest-game
+    =/  g  (get-game id.act)
+    ?>  ?=(^ (links g))
+    ?^  result.g  `state
+    (put-game (finish g %none %host-ended))
   ::
       %offer-draw
     =/  g  (get-game id.act)

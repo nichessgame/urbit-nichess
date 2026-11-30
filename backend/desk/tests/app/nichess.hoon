@@ -700,6 +700,59 @@
   ;<  ~  bind:m  (ex-fail (act %offer-draw id))
   (game-scry g)
 ::
+++  test-host-ends-two-guest-game
+  %-  eval-mare
+  =/  m  (mare ,~)
+  ;<  ~  bind:m  invite-two
+  ;<  *  bind:m  (from-guest id key %move 12 28)
+  ;<  *  bind:m  (from-guest id key %offer-draw ~)
+  ;<  *  bind:m  (from-guest id key %end %white %game-over)
+  ;<  ~  bind:m  (set-src visitor)
+  ;<  ~  bind:m  (ex-fail (act %end-guest-game id))
+  ;<  ~  bind:m  (set-src ~zod)
+  =/  req  (pairs:enjs:format [%end-guest-game (pairs:enjs:format id+s+id ~)]~)
+  =/  a  (action:dejs:nl req)
+  ;<  caz=(list card)  bind:m  (act a)
+  =/  g=game  %*(. two-guest-game moves ~[[12 28]], result `[%none %host-ended now])
+  ;<  ~  bind:m  (ex-cards caz (ex-two-guest-game g))
+  ;<  ~  bind:m  (ex-scry-result /x/active !>(`json`a+~))
+  ;<  ~  bind:m  (ex-fail (from-guest id key-2 %move 52 36))
+  ;<  caz=(list card)  bind:m  (from-guest id key-2 %end %white %game-over)
+  ;<  ~  bind:m  (ex-cards caz ~)
+  ;<  caz=(list card)  bind:m  (act %end-guest-game id)
+  ;<  ~  bind:m  (ex-cards caz ~)
+  ;<  ~  bind:m  (game-scry g)
+  ;<  ~  bind:m  (set-src visitor)
+  ;<  caz=(list card)  bind:m  (do-watch guest-path-2)
+  =/  upd=update  [%game (hide-keys:nl g key-2)]
+  (ex-cards caz (ex-fact ~ %nichess-update !>(upd)) ~)
+::
+++  test-host-ends-one-guest-game
+  %-  eval-mare
+  =/  m  (mare ,~)
+  ;<  ~  bind:m  invite
+  ;<  caz=(list card)  bind:m  (act %end-guest-game id)
+  =/  g=game  %*(. link-game result `[%none %host-ended now])
+  ;<  ~  bind:m  (ex-cards caz (ex-link-game g))
+  ;<  *  bind:m  (do-load agent ~)
+  (game-scry g)
+::
+++  test-host-end-keeps-existing-result
+  %-  eval-mare
+  =/  m  (mare ,~)
+  ;<  ~  bind:m  invite
+  ;<  *  bind:m  (from-guest id key %resign ~)
+  ;<  caz=(list card)  bind:m  (act %end-guest-game id)
+  ;<  ~  bind:m  (ex-cards caz ~)
+  (game-scry %*(. link-game result `[%black %resign now]))
+::
+++  test-host-cant-end-ship-game
+  %-  eval-mare
+  =/  m  (mare ,~)
+  ;<  ~  bind:m  start
+  ;<  ~  bind:m  (ex-fail (act %end-guest-game id))
+  (game-scry fresh-game)
+::
 ++  test-two-guests-draw
   %-  eval-mare
   =/  m  (mare ,~)

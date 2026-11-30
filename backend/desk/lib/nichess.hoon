@@ -165,7 +165,7 @@
   ++  result
     |=  r=^result
     ^-  json
-    (pairs winner+s+winner.r reason+s+reason.r at+(time at.r) ~)
+    (pairs winner+?:(?=(%none winner.r) ~ s+winner.r) reason+s+reason.r at+(time at.r) ~)
   ::
   ++  challenge
     |=  c=^challenge
@@ -205,6 +205,7 @@
         cancel+id
         move+(ot id+so src+ni dst+ni ~)
         resign+id
+        end-guest-game+id
         offer-draw+id
         accept-draw+id
         decline-draw+id

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Api, Player } from 'nichess'
 import { checkMoves } from '../src/lib/referee.js'
 import { indexToSquare, squareToIndex, toBoardMove } from '../src/lib/squares.js'
-import { normalizeShip, playerName, reasonText, scoreText, turnColor, isMyTurn } from '../src/lib/games.js'
+import { normalizeShip, playerName, reasonText, resultText, scoreText, turnColor, isMyTurn } from '../src/lib/games.js'
 
 // A random game that the rules end, as [src, dst] moves
 function playRandomGame(seed) {
@@ -77,6 +77,8 @@ test('game helpers', () => {
   assert.equal(reasonText({ winner: 'white', reason: 'resign' }), 'Black resigned')
   assert.equal(reasonText({ winner: 'black', reason: 'illegal-move' }), 'Illegal move by white')
   assert.equal(reasonText({ winner: 'draw', reason: 'draw-agreed' }), 'Draw agreed')
+  assert.equal(resultText({ winner: 'draw', reason: 'draw-agreed' }), '½ - ½  ·  Draw agreed')
+  assert.equal(resultText({ winner: null, reason: 'host-ended' }), 'Ended by host')
   assert.equal(playerName('~miltyd-dozdec-bacrup-dosduc--rildys-dasdut-tillyt-binzod'), '~miltyd-dozdec-bacrup-dosduc--rildys-dasdut-tillyt-binzod')
   assert.equal(playerName(null), 'Guest')
   assert.equal(normalizeShip(' Sampel-Palnet '), '~sampel-palnet')

@@ -95,8 +95,11 @@ frontend makes the link from the address it's open at.
 ### Frontend interface
 
 - Pokes with mark `%nichess-action` (JSON): `challenge`, `invite`, `accept`,
-  `decline`, `cancel`, `move`, `resign`, `offer-draw`, `accept-draw`,
-  `decline-draw` and `end`. See `+dejs` in `lib/nichess.hoon` for the JSON.
+  `decline`, `cancel`, `move`, `resign`, `end-guest-game`, `offer-draw`,
+  `accept-draw`, `decline-draw` and `end`. See `+dejs` in `lib/nichess.hoon`
+  for the JSON. The host can send `{"end-guest-game": {"id": "..."}}` for a
+  link game. Its result has reason `host-ended` and a `null` winner. Existing
+  guest links still show the move history.
 - In games, `white` and `black` are ships, or `null` for the link sides of a
   link game, and `links` lists `{"color": ..., "key": ...}` for each link side.
   A draw offer's `by` is `null` if a guest made it, and its `color` is the side

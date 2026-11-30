@@ -46,7 +46,7 @@ export function isMyTurn(game, ship) {
 }
 
 export function scoreText(result) {
-  if (!result) return ''
+  if (!result?.winner) return ''
   if (result.winner === 'white') return '1 - 0'
   if (result.winner === 'black') return '0 - 1'
   return '½ - ½'
@@ -61,11 +61,16 @@ export function reasonText(result) {
   if (!result) return ''
   const loser = capitalize(otherColor(result.winner))
   switch (result.reason) {
+    case 'host-ended': return 'Ended by host'
     case 'resign': return `${loser} resigned`
     case 'draw-agreed': return 'Draw agreed'
     case 'illegal-move': return `Illegal move by ${loser.toLowerCase()}`
     default: return result.winner === 'draw' ? 'Draw' : `${capitalize(result.winner)} won`
   }
+}
+
+export function resultText(result) {
+  return [scoreText(result), reasonText(result)].filter(Boolean).join('  ·  ')
 }
 
 // Accepts "~sampel-palnet" or "sampel-palnet", returns "~sampel-palnet" or

@@ -22,7 +22,7 @@
           </span>
           <span v-if="SHOW_VARIANTS" class="saved-game-moves">{{ variantLabel(game) }}</span>
           <span class="saved-game-moves">{{ moveCount(game) }} moves</span>
-          <span v-if="game.result" class="saved-game-over">{{ scoreText(game.result) }}</span>
+          <span v-if="game.result" class="saved-game-over">{{ scoreText(game.result) || reasonText(game.result) }}</span>
           <span v-else-if="isMyTurn(game, urbit.ship)" class="saved-game-turn">your move</span>
         </div>
         <div class="saved-game-actions">
@@ -35,7 +35,7 @@
 
 <script setup>
 import { useUrbitStore } from '@/stores/urbit'
-import { colorOf, formatDate, isMyTurn, moveCount, opponentOf, playerName, scoreText } from '@/lib/games'
+import { colorOf, formatDate, isMyTurn, moveCount, opponentOf, playerName, reasonText, scoreText } from '@/lib/games'
 import { SHOW_VARIANTS, getVariant } from '@/lib/variants'
 
 defineProps({

@@ -144,7 +144,7 @@ import {
 } from '@mdi/js'
 import { checkMoves } from '@/lib/referee'
 import { isVariantSupported } from '@/lib/variants'
-import { otherColor, reasonText, scoreText } from '@/lib/games'
+import { otherColor, resultText } from '@/lib/games'
 import { useBoardDisplaySettings } from '@/composables/useBoardDisplaySettings'
 import { useGameBoard } from '@/composables/useGameBoard'
 import { connectGuest, parseLink } from './connection'
@@ -213,10 +213,7 @@ const {
 })
 
 // Only the result is shown above the board
-const statusText = computed(() => {
-  const result = game.value.result
-  return result ? `${scoreText(result)}  ·  ${reasonText(result)}` : ''
-})
+const statusText = computed(() => resultText(game.value?.result))
 
 watch(() => game.value?.result, () => {
   confirming.value = null

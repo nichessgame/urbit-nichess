@@ -35,7 +35,8 @@
 ::
 +$  reason   ?(%resign %draw-agreed %game-over %illegal-move)
 +$  winner   ?(%white %black %draw)
-+$  result   [=winner =reason at=@da]
+::  A game ended by the host has no winner.
++$  result   [winner=?(%none winner) reason=?(%host-ended reason) at=@da]
 ::  $outcome: a result reported by the frontend, before it gets a time
 ::
 +$  outcome  [=winner =reason]
@@ -89,6 +90,7 @@
       [%cancel id=game-id]
       [%move id=game-id =move]
       [%resign id=game-id]
+      [%end-guest-game id=game-id]
       [%offer-draw id=game-id]
       [%accept-draw id=game-id]
       [%decline-draw id=game-id]
