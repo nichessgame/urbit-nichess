@@ -79,7 +79,7 @@
 
   /*
    * Accents mirror the board's point labels: blue for links and controls,
-   * gold (the health points color) for game data, selections and Donate.
+   * gold (the health points color) for game data and selections.
    * Keep the Vuetify theme colors in plugins/vuetify.js in sync.
    */
   --site-link: #8bb5ff;

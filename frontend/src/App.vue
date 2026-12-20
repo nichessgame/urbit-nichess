@@ -28,7 +28,7 @@
           <v-btn to="/faq" :active="false" class="nav-link" variant="text">FAQ</v-btn>
           <v-btn to="/rules" :active="false" class="nav-link" variant="text">Rules</v-btn>
           <v-btn to="/tools" :active="false" class="nav-link" variant="text">Tools</v-btn>
-          <v-btn :active="false" class="nav-link donate-link" to="/donate" variant="text">Donate</v-btn>
+          <v-btn :active="false" class="nav-link" to="/donate" variant="text">Donate</v-btn>
         </div>
       </v-container>
     </v-app-bar>
@@ -72,7 +72,7 @@
 
         <v-list-item
           :active="false"
-          class="mobile-nav-item mobile-donate-item"
+          class="mobile-nav-item"
           title="Donate"
           to="/donate"
           @click="drawer = false"
@@ -143,7 +143,7 @@ onBeforeUnmount(() => {
 .brand-link {
   color: var(--site-text-muted);
   font-size: 0.92rem;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0;
   line-height: 1;
   margin-right: 30px;
@@ -161,9 +161,10 @@ onBeforeUnmount(() => {
 }
 
 .nav-link {
+  --v-hover-opacity: 0;
   color: var(--site-text-muted);
   font-size: 0.9rem;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0;
   min-height: 40px;
   min-width: auto;
@@ -172,17 +173,7 @@ onBeforeUnmount(() => {
 }
 
 .nav-link:hover {
-  background: rgba(255, 255, 255, 0.035);
   color: var(--site-text-strong);
-}
-
-.donate-link {
-  color: var(--site-gold);
-}
-
-.donate-link:hover {
-  background: rgba(242, 201, 76, 0.06);
-  color: var(--site-gold-hover);
 }
 
 /* Number of challenges and games waiting for us, in the health points gold */
@@ -241,6 +232,7 @@ onBeforeUnmount(() => {
 
 .mobile-play-item,
 .mobile-nav-item {
+  --v-hover-opacity: 0;
   border-radius: 6px;
   color: var(--site-text-muted);
   min-height: 48px;
@@ -249,27 +241,14 @@ onBeforeUnmount(() => {
 .mobile-play-item :deep(.v-list-item-title),
 .mobile-nav-item :deep(.v-list-item-title) {
   font-size: 0.92rem;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0;
   text-transform: uppercase;
 }
 
 .mobile-play-item:hover,
 .mobile-nav-item:hover {
-  background: rgba(255, 255, 255, 0.06);
   color: #ffffff;
-}
-
-.mobile-donate-item {
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 0 0 6px 6px;
-  color: var(--site-gold);
-  margin-top: 6px;
-}
-
-.mobile-donate-item:hover {
-  background: rgba(242, 201, 76, 0.06);
-  color: var(--site-gold-hover);
 }
 
 .connection-error {
