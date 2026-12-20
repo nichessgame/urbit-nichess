@@ -1,85 +1,68 @@
-# Frontend
+# Nichess frontend
 
-The Urbit version of the [Nichess website](https://www.nichess.org/), served
-by the `%nichess` desk as a glob at `/apps/nichess/`. It has the website's
-style and structure, without the AI: there's no playing against the AI, and the
-analysis page only lets you move the pieces.
-
-- Home (`/`): the same as the website's, with a Games button instead of
-  playing against the AI
-- Games (`/games`, `/games/<id>`): a board with the usual controls, and tabs to
-  see the moves, switch between your games, challenge someone and answer
-  challenges. In a game you can resign and offer or answer draws. The Games
-  button in the navigation bar replaces the website's Play button.
-- Game Viewer and Analysis: replay and explore your games, which are loaded
-  from your ship, so they're the same on every device
-- FAQ, Rules and Tools
-- Guest page (`/nichess/play`, not part of the glob): where someone who isn't on
-  Urbit plays a link game. The Challenges tab's Create link button starts one
-  and the game shows the link to send. See "Link games" in `../backend/README.md`.
-
-Games live on the ship, see `../backend`. The agent doesn't know the rules, so
-`src/lib/referee.js` replays every unfinished game with nichess-ts: moves must
-be legal, an illegal move ends the game, and so does the end of the game by the
-rules. `src/stores/urbit.js` talks to the agent and reports those results.
-Versions of Nichess are listed in `src/lib/variants.js`.
+The Urbit app runs at `/apps/nichess/`. Guests can join a game at
+`/nichess/play` without logging in to a ship.
 
 ## Build
 
-1. Clone and compile [nichess-ts](https://github.com/nichessgame/nichess-ts),
-   [nichessground](https://github.com/nichessgame/nichessground) and
-   [vue3-nichessboard](https://github.com/nichessgame/vue3-nichessboard) next to
-   this repository (`package.json` expects `../../nichess-ts/dist` and
-   `../../vue3-nichessboard`), as for the website.
+Install Git, Node.js (24.15 or later recommended) and npm.
+Start in this repository's `frontend` directory.
+The commands below use Bash and place the three libraries alongside this
+repository. If you already have a library there, skip its `git clone` command.
 
-2. Install dependencies and build:
+### 1. Clone and build the libraries in dependency order
 
+```bash
+git clone https://github.com/nichessgame/nichess-ts.git ../../nichess-ts
+git clone https://github.com/nichessgame/nichessground.git ../../nichessground
+git clone https://github.com/nichessgame/vue3-nichessboard.git ../../vue3-nichessboard
+
+(cd ../../nichess-ts && npm install && npm run compile)
+(cd ../../nichessground && npm install ../nichess-ts/dist && npm run dist)
+(cd ../../vue3-nichessboard && npm install ../nichess-ts/dist ../nichessground && npm run build-only)
 ```
-npm install
+
+Use the `dist` directory when installing `nichess-ts`. The board's
+`build-only` script produces the JavaScript and CSS used by the app without
+generating TypeScript declarations.
+
+### 2. Install dependencies and build the frontend
+
+The paths in `package.json` link the local libraries automatically.
+
+```bash
+npm ci
 npm run build
 ```
 
-3. Upload `dist` as the desk's glob, with the ship's URL and `+code`:
-
-```
-scripts/upload-glob.sh http://localhost:8080 <code> ../mycomet
-```
-
-The last argument is the ship's pier. It's optional, but if the `%nichess` desk
-is mounted there, the glob's hash is written to the mounted docket file so the
-next `|commit %nichess` doesn't reset the glob. You can also upload `dist` from
-the ship's `/docket/upload` page.
-
-The guest page of link games is built separately into one HTML file with
-everything inlined, `../backend/desk/web/play.html`, because the agent serves it
-rather than docket. `../backend/install.sh` runs this build:
-
-```
-npm run build:play
-```
-
-Its source is `play.html` and `src/guest`, and it shares the board code with the
-games page (`src/composables/useGameBoard.js`). It doesn't use Vuetify or the
-router, to keep it small.
-
-Docket's upload drops zero bytes from the end of every file, which corrupts
-binary files such as fonts. That's why the fonts are inlined in the CSS (see
-`vite.config.mjs`) and the favicon is a PNG. The upload script refuses files
-that end in a zero byte.
+The app is written to `dist/`. The [backend installer](../backend/README.md#development)
+runs `npm run build:play` separately to generate the standalone guest page at
+`../backend/desk/web/play.html`.
 
 ## Development
 
-```
+Run `npm test` for the frontend tests. To use the app locally, install the
+backend on your ship, log in to the ship in your browser, then run:
+
+```bash
 npm run dev
 ```
 
-The dev server runs at http://localhost:3000/apps/nichess/ and proxies the
-ship's HTTP API, by default from http://localhost:8080. Log in to the ship in
-the same browser first. To use another ship, set `VITE_SHIP_URL` in
-`.env.local`.
+Open [the development app](http://localhost:3000/apps/nichess/) in the same
+browser. The dev server proxies requests to `http://localhost:8080` by default.
+To change the ship URL, set `VITE_SHIP_URL` in `frontend/.env.local` before
+starting the server.
 
-Run the unit tests (rules checks and helpers) with:
+## Upload to a ship
 
+After [installing the desk](../backend/README.md#development), upload the
+contents of `dist/` through your ship's `/docket/upload` page, or run the
+following command from `frontend/` with your ship's URL, `+code` and pier path.
+
+```bash
+scripts/upload-glob.sh <ship-url> <code> <pier>
 ```
-npm test
-```
+
+The script rebuilds the app and uploads it as a glob. Supplying the optional
+pier path lets it save the glob hash in the mounted desk so the next
+`|commit %nichess` keeps it.

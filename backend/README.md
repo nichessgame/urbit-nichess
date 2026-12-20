@@ -12,7 +12,8 @@ or a move turns out to be illegal, the frontend reports it to its own agent
 
 ## Files
 
-`desk/` is a complete desk, ready to be copied into a ship.
+`desk/` contains the desk sources. Run `install.sh` to build the guest page
+and copy the files into the mounted `%nichess` desk.
 
 - `app/nichess.hoon`: the agent
 - `sur/nichess.hoon`: types, including the frontend and ship-to-ship protocols
@@ -124,30 +125,36 @@ are kept as they are.
 
 ## Development
 
-You need a ship with a mounted `%nichess` desk. In its dojo:
+Follow the [frontend build instructions](../frontend/README.md#build) first.
+The installer uses Bash, npm, rsync, curl and GNU sed. On your ship, run
+these commands in the dojo to create and mount the desk:
 
 ```
 |new-desk %nichess
 |mount %nichess
 ```
 
-Then copy the desk in, commit and install. `install.sh` builds the guest page
-into `desk/web` first, so install the frontend's dependencies before (see
-`../frontend/README.md`).
+From the `backend/` directory, replace `<pier>` with the path to the running
+ship's directory. The installer builds `desk/web/play.html` and syncs
+`desk/` to `<pier>/nichess/`. It deletes files in the mounted desk that
+are missing from the source, so save any edits there first.
 
+```bash
+./install.sh <pier> our
 ```
-./install.sh ../mycomet our
-```
+
+The `our` argument sets the running ship as the source of the frontend glob.
+Back in the dojo, commit the desk and install the app.
 
 ```
 |commit %nichess
 |install our %nichess
 ```
 
-`our` makes the docket file name your ship as the glob's source, so it can
-serve the frontend you upload with `../frontend/scripts/upload-glob.sh`. Run
-`install.sh` and `|commit %nichess` again after every change (`|install` is
-only needed the first time).
+[Upload the frontend glob](../frontend/README.md#upload-to-a-ship) to serve
+the app at `/apps/nichess/`. After changing the desk or guest page, rerun
+`install.sh` and `|commit %nichess`. Only the first installation needs
+`|install`. Upload a new glob whenever the main frontend changes.
 
 Run the tests in the dojo with:
 

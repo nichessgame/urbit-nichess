@@ -2,6 +2,7 @@
 /urbit
 /mycomet
 /mycomet2
+/mycomet3
 
 # Frontend dependencies and build output, including the guest page that
 # backend/install.sh builds into the desk

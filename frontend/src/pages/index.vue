@@ -18,7 +18,7 @@
     <section aria-label="Nichess links and information" class="info-grid">
       <article>
         <h2>Play against AI</h2>
-        <p>Play against AI on <a class="site-link" href="https://www.nichess.org/">www.nichess.org</a></p>
+        <p>Play against AI on <a class="site-link" href="https://www.nichess.org/">https://www.nichess.org</a></p>
       </article>
 
       <article>
