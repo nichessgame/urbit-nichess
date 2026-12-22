@@ -456,12 +456,25 @@
 }
 
 .rule-piece {
+  aspect-ratio: 150 / 130;
   display: block;
   margin: 0 auto;
-  max-height: 150px;
   max-width: 150px;
   object-fit: contain;
   width: 100%;
+}
+
+/* Give narrow silhouettes and the open wreath more height at both screen sizes. */
+#pawn .rule-piece {
+  aspect-ratio: 150 / 135;
+}
+
+#maenad .rule-piece {
+  aspect-ratio: 1;
+}
+
+#pirate .rule-piece {
+  aspect-ratio: 150 / 140;
 }
 
 @media (max-width: 760px) {
@@ -496,7 +509,6 @@
 
   .rule-piece {
     justify-self: start;
-    max-height: 112px;
     max-width: 112px;
   }
 
