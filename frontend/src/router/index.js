@@ -22,6 +22,19 @@ const layoutRoutes = setupLayouts([
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: layoutRoutes,
+  scrollBehavior (to, from, savedPosition) {
+    if (savedPosition) {
+      return savedPosition
+    }
+    const id = to.hash.slice(1)
+    if (id) {
+      const el = document.querySelector(`#${CSS.escape(id)}`)
+      if (el) {
+        return { el, top: Number.parseFloat(getComputedStyle(el).scrollMarginTop) }
+      }
+    }
+    return { left: 0, top: 0 }
+  },
 })
 
 // Workaround for https://github.com/vitejs/vite/issues/11804
