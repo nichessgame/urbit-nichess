@@ -2,6 +2,13 @@
   <main class="home-page">
     <section aria-labelledby="home-title" class="hero">
       <div class="hero-copy">
+        <img
+          alt=""
+          class="hero-logo"
+          height="112"
+          src="@/assets/logo.svg"
+          width="112"
+        >
         <h1 id="home-title">Welcome to Nichess</h1>
         <p>Chess with health points.</p>
         <div class="hero-actions">
@@ -92,19 +99,28 @@
 .hero-copy {
   width: 100%;
   container-type: inline-size;
+  color: var(--site-text);
   text-align: center;
 }
 
+.hero-logo {
+  display: block;
+  width: clamp(72px, min(30cqi, 16svh), 112px);
+  height: auto;
+  margin: 0 auto 8px;
+}
+
 .hero h1 {
-  font-size: clamp(1.5rem, 10cqi, 2.875rem);
-  letter-spacing: -0.03em;
+  color: var(--site-text-strong);
+  font-size: clamp(1.5rem, 10cqi, 2.375rem);
+  font-weight: 500;
+  letter-spacing: -0.025em;
   line-height: 1.15;
   text-wrap: balance;
 }
 
 .hero p {
-  color: var(--site-text);
-  font-size: clamp(1.1rem, 1.8vw, 1.4rem);
+  font-size: clamp(1.125rem, 5cqi, 1.25rem);
   line-height: 1.4;
   margin-top: 16px;
 }
@@ -116,7 +132,7 @@
   flex-wrap: wrap;
   gap: 0 clamp(14px, 2vw, 24px);
   margin-top: clamp(10px, 1.4vw, 18px);
-  font-size: clamp(0.96rem, 1.4vw, 1.125rem);
+  font-size: clamp(1rem, 4.25cqi, 1.0625rem);
 }
 
 .hero-actions .site-link {
