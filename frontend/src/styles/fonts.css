@@ -40,6 +40,6 @@
   font-family: 'Roboto Mono';
   font-style: normal;
   font-display: swap;
-  font-weight: 700;
-  src: url('@fontsource/roboto-mono/files/roboto-mono-latin-700-normal.woff2') format('woff2');
+  font-weight: 500;
+  src: url('@fontsource/roboto-mono/files/roboto-mono-latin-500-normal.woff2') format('woff2');
 }

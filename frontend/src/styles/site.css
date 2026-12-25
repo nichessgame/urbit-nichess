@@ -35,8 +35,8 @@
 
 .page-title {
   color: var(--site-text-strong);
-  font-size: clamp(1.55rem, 3vw, 2.2rem);
-  font-weight: 700;
+  font-size: clamp(1.5rem, 2.5vw, 1.875rem);
+  font-weight: 500;
   letter-spacing: 0;
   line-height: 1.12;
   margin: 0;
@@ -153,7 +153,7 @@
 
 .site-panel h3 {
   font-size: 0.98rem;
-  font-weight: 700;
+  font-weight: 500;
   margin-top: 16px;
 }
 
@@ -215,7 +215,7 @@
   border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: 6px;
   color: var(--site-text-strong);
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
   transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
@@ -246,7 +246,7 @@
 .site-dialog-title.v-card-title {
   color: var(--site-text-strong);
   font-size: 1.2rem;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0;
   line-height: 1.2;
   padding: 0;
@@ -274,7 +274,7 @@
 .site-dialog-label {
   color: var(--site-text-subtle);
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -294,7 +294,7 @@
   display: flex;
   font: inherit;
   font-size: 0.94rem;
-  font-weight: 700;
+  font-weight: 500;
   justify-content: center;
   letter-spacing: 0;
   min-height: 40px;
@@ -317,6 +317,7 @@
   background: rgba(226, 232, 240, 0.1);
   border-color: rgba(226, 232, 240, 0.85);
   color: #ffffff;
+  font-weight: 700;
 }
 
 @media (max-width: 420px) {
@@ -446,6 +447,10 @@
 
 .rule-card {
   scroll-margin-top: 80px;
+}
+
+.rule-card b {
+  font-weight: 500;
 }
 
 .rule-content {

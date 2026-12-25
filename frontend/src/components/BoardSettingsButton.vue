@@ -124,7 +124,7 @@ function toggleSound(enabled) {
   color: var(--site-text);
   display: flex;
   font-size: 0.92rem;
-  font-weight: 700;
+  font-weight: 500;
   gap: 10px;
   letter-spacing: 0;
 }

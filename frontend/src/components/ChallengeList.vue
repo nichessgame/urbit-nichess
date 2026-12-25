@@ -113,7 +113,7 @@ async function run(id, action) {
 .challenge-heading {
   color: var(--site-text-subtle);
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.06em;
   margin-bottom: 8px;
   text-transform: uppercase;
@@ -154,7 +154,7 @@ async function run(id, action) {
   color: var(--site-text-strong);
   font-family: var(--site-font-mono);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 500;
   /* Comet names are long */
   overflow-wrap: anywhere;
 }

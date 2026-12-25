@@ -119,7 +119,7 @@ function toggleSound(enabled) {
 
 .settings-title {
   font-size: 1.2rem;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1.2;
   margin: 0;
 }
@@ -155,7 +155,7 @@ function toggleSound(enabled) {
 .settings-label {
   color: var(--site-text-subtle);
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -187,7 +187,7 @@ function toggleSound(enabled) {
   color: var(--site-text);
   display: flex;
   font-size: 0.92rem;
-  font-weight: 700;
+  font-weight: 500;
   gap: 10px;
 }
 
@@ -201,7 +201,7 @@ function toggleSound(enabled) {
   display: flex;
   font: inherit;
   font-size: 0.875rem;
-  font-weight: 700;
+  font-weight: 500;
   gap: 8px;
   justify-content: center;
   min-height: 36px;

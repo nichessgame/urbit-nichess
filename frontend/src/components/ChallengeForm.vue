@@ -232,7 +232,7 @@ async function createInvite() {
 .option-label {
   color: var(--site-text-subtle);
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.06em;
   margin-right: 4px;
   text-transform: uppercase;

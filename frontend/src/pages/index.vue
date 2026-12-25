@@ -45,7 +45,7 @@
       </article>
 
       <article>
-        <h2>Community</h2>
+        <h2>Social</h2>
         <p>
           Follow us on <a class="site-link" href="https://www.x.com/nichessgame">X</a> and
           <a class="site-link" href="https://www.youtube.com/@nichessgame">YouTube</a>.<br>
@@ -183,6 +183,7 @@
 .info-grid h2 {
   margin-bottom: 8px;
   font-size: 1.12rem;
+  font-weight: 500;
   line-height: 1.3;
 }
 
@@ -227,6 +228,12 @@
     grid-template-columns: minmax(0, 1fr) min(50%, 100svh - 96px);
     gap: 20px;
     padding-block: 16px;
+  }
+}
+
+@media (max-width: 599px) {
+  .hero h1 {
+    font-size: clamp(1.5rem, 8.8cqi, 1.875rem);
   }
 }
 

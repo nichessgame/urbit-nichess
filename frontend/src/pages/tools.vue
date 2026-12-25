@@ -29,7 +29,7 @@ const tools = [
 /* Rows match the FAQ questions, with the FAQ's chevron pointing right */
 .tool-link {
   align-items: center;
-  color: var(--site-text-strong);
+  color: var(--site-text);
   display: flex;
   gap: 12px;
   text-decoration: none;
@@ -56,7 +56,7 @@ const tools = [
 .tool-name {
   flex: 1;
   font-size: 0.98rem;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1.35;
 }
 

@@ -118,13 +118,13 @@ function variantLabel(game) {
 .saved-game-number {
   color: var(--site-text-subtle);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 500;
   min-width: 30px;
 }
 
 .saved-game-color {
   color: var(--site-text-strong);
-  font-weight: bold;
+  font-weight: 500;
   font-size: 14px;
   font-family: var(--site-font-mono);
   /* Comet names are long */

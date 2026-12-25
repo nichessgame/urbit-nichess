@@ -448,7 +448,7 @@ body {
   cursor: pointer;
   font: inherit;
   font-size: 0.85rem;
-  font-weight: 700;
+  font-weight: 500;
   min-height: 28px;
   padding: 0 12px;
 }
@@ -559,7 +559,7 @@ body {
   color: var(--site-gold);
   font-family: var(--site-font-mono);
   font-size: 14px;
-  font-weight: bold;
+  font-weight: 500;
   /* Comet names are long */
   overflow-wrap: anywhere;
 }
