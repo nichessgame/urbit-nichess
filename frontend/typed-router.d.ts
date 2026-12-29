@@ -25,5 +25,6 @@ declare module 'vue-router/auto-routes' {
     '/gameviewer': RouteRecordInfo<'/gameviewer', '/gameviewer', Record<never, never>, Record<never, never>>,
     '/rules': RouteRecordInfo<'/rules', '/rules', Record<never, never>, Record<never, never>>,
     '/tools': RouteRecordInfo<'/tools', '/tools', Record<never, never>, Record<never, never>>,
+    '/tutorial': RouteRecordInfo<'/tutorial', '/tutorial', Record<never, never>, Record<never, never>>,
   }
 }

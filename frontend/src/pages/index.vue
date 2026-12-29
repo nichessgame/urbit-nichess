@@ -12,8 +12,8 @@
         <h1 id="home-title">Welcome to Nichess</h1>
         <p>Chess with health points.</p>
         <div class="hero-actions">
-          <router-link class="site-link" to="/games">Games</router-link>
-          <router-link class="site-link" to="/rules">Read the rules</router-link>
+          <v-btn class="site-button-secondary" to="/games" variant="flat">Games</v-btn>
+          <v-btn class="site-button-secondary" to="/tutorial" variant="flat">Tutorial</v-btn>
         </div>
       </div>
 
@@ -130,18 +130,13 @@
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 0 clamp(14px, 2vw, 24px);
-  margin-top: clamp(10px, 1.4vw, 18px);
-  font-size: clamp(1rem, 4.25cqi, 1.0625rem);
+  gap: 12px;
+  margin-top: 20px;
 }
 
-.hero-actions .site-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font: inherit;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.24em;
+.hero-actions .v-btn {
+  height: 42px;
+  font-size: 1rem;
 }
 
 .position {
